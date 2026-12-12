@@ -1,0 +1,51 @@
+@model RestoManager.Models.RestaurantTable
+@{
+    ViewData["Title"] = "Ajouter une table";
+}
+
+<div class="rm-card mx-auto" style="max-width: 600px;">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h4 class="fw-bold mb-0" style="color: var(--rm-navy);">Nouvelle table</h4>
+        <a asp-action="Index" class="btn btn-outline-secondary btn-sm">
+            <i class="bi bi-arrow-left me-1"></i>Retour au plan
+        </a>
+    </div>
+
+    <form asp-action="Create" method="post">
+        @Html.AntiForgeryToken()
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger small rounded-3"></div>
+
+        <div class="mb-3">
+            <label asp-for="TableNumber" class="form-label fw-semibold small"></label>
+            <input asp-for="TableNumber" type="number" min="1" class="form-control" placeholder="Ex. 1" />
+            <span asp-validation-for="TableNumber" class="text-danger small"></span>
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="Capacity" class="form-label fw-semibold small"></label>
+            <input asp-for="Capacity" type="number" min="1" max="50" class="form-control" />
+            <span asp-validation-for="Capacity" class="text-danger small"></span>
+        </div>
+
+        <div class="mb-4">
+            <label asp-for="Status" class="form-label fw-semibold small"></label>
+            <select asp-for="Status" class="form-select">
+                <option value="Available">Available (Disponible)</option>
+                <option value="Occupied">Occupied (Occupée)</option>
+                <option value="Reserved">Reserved (Réservée)</option>
+            </select>
+            <span asp-validation-for="Status" class="text-danger small"></span>
+        </div>
+
+        <div class="d-flex justify-content-end gap-2">
+            <a asp-action="Index" class="btn btn-outline-secondary">Annuler</a>
+            <button type="submit" class="btn btn-rm-navy">
+                <i class="bi bi-check-lg me-1"></i>Enregistrer
+            </button>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

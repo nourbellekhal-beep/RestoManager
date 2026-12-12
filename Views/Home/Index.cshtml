@@ -1,0 +1,22 @@
+﻿@{
+    ViewData["Title"] = "Accueil";
+    var fullName = Context.Session.GetString("FullName") ?? User.Identity?.Name ?? "Utilisateur";
+    var role = Context.Session.GetString("UserRole") ?? "";
+}
+
+<div class="rm-card">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+        <div>
+            <h3 class="fw-bold mb-1" style="color: var(--rm-navy);">Bienvenue, @fullName</h3>
+            <p class="text-muted mb-0">
+                Vous êtes connecté(e) avec le rôle <span class="badge-rm-role">@role</span>.
+            </p>
+        </div>
+        @if (User.IsInRole(AppRoles.Administrateur))
+        {
+            <a asp-controller="User" asp-action="Index" class="btn btn-rm-navy">
+                <i class="bi bi-people-fill me-2"></i>Gérer les utilisateurs
+            </a>
+        }
+    </div>
+</div>

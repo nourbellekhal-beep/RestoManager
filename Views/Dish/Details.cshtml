@@ -1,0 +1,57 @@
+@model RestoManager.Models.Dish
+@{
+    ViewData["Title"] = "Détails du plat";
+    var isAdmin = User.IsInRole(AppRoles.Administrateur);
+}
+
+<div class="rm-card mx-auto" style="max-width: 720px;">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h4 class="fw-bold mb-0" style="color: var(--rm-navy);">@Model.Name</h4>
+        <a asp-action="Index" class="btn btn-outline-secondary btn-sm">
+            <i class="bi bi-arrow-left me-1"></i>Retour au menu
+        </a>
+    </div>
+
+    <div class="row g-4 align-items-start">
+        @if (!string.IsNullOrWhiteSpace(Model.ImageUrl))
+        {
+            <div class="col-md-5">
+                <img src="@Model.ImageUrl" alt="@Model.Name" class="rounded-4 border w-100 object-fit-cover"
+                     style="height: 220px;" />
+            </div>
+        }
+        <div class="col">
+            <dl class="row mb-4">
+                <dt class="col-sm-4 text-muted">Catégorie</dt>
+                <dd class="col-sm-8"><span class="badge-rm-role">@(Model.Category?.Name ?? "-")</span></dd>
+
+                <dt class="col-sm-4 text-muted">Prix</dt>
+                <dd class="col-sm-8 fw-bold fs-5" style="color: var(--rm-navy);">@Model.Price.ToString("0.00") DH</dd>
+
+                <dt class="col-sm-4 text-muted">Disponibilité</dt>
+                <dd class="col-sm-8">
+                    @if (Model.IsAvailable)
+                    {
+                        <span class="badge bg-success-subtle text-success rounded-pill px-3 py-2">Disponible</span>
+                    }
+                    else
+                    {
+                        <span class="badge bg-danger-subtle text-danger rounded-pill px-3 py-2">Indisponible</span>
+                    }
+                </dd>
+
+                <dt class="col-sm-4 text-muted">Description</dt>
+                <dd class="col-sm-8">@(string.IsNullOrWhiteSpace(Model.Description) ? "Aucune description." : Model.Description)</dd>
+            </dl>
+
+            @if (isAdmin)
+            {
+                <div class="d-flex justify-content-end">
+                    <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-rm-navy">
+                        <i class="bi bi-pencil me-1"></i>Modifier
+                    </a>
+                </div>
+            }
+        </div>
+    </div>
+</div>

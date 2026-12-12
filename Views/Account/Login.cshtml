@@ -1,0 +1,54 @@
+@model RestoManager.ViewModels.LoginViewModel
+@{
+    ViewData["Title"] = "Connexion";
+}
+
+<div class="rm-auth-wrapper">
+    <div class="rm-auth-card">
+        <div class="text-center mb-4">
+            <div class="rm-brand-badge mx-auto mb-3" style="width: 54px; height: 54px; font-size: 1.5rem;">
+                <i class="bi bi-award-fill"></i>
+            </div>
+            <h2 class="fw-bold mb-1" style="color: var(--rm-navy);">RestoManager</h2>
+            <p class="text-muted small mb-0">Espace d'administration et de gestion du restaurant</p>
+        </div>
+
+        <form asp-action="Login" method="post">
+            @Html.AntiForgeryToken()
+            <input type="hidden" asp-for="ReturnUrl" />
+
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small rounded-3" role="alert"></div>
+
+            <div class="mb-3">
+                <label asp-for="Email" class="form-label fw-semibold small text-secondary"></label>
+                <div class="input-group">
+                    <span class="input-group-text bg-light"><i class="bi bi-envelope"></i></span>
+                    <input asp-for="Email" class="form-control" placeholder="exemple@restomanager.com" autocomplete="username" />
+                </div>
+                <span asp-validation-for="Email" class="text-danger small"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Password" class="form-label fw-semibold small text-secondary"></label>
+                <div class="input-group">
+                    <span class="input-group-text bg-light"><i class="bi bi-lock"></i></span>
+                    <input asp-for="Password" class="form-control" placeholder="••••••••" autocomplete="current-password" />
+                </div>
+                <span asp-validation-for="Password" class="text-danger small"></span>
+            </div>
+
+            <div class="form-check mb-4">
+                <input asp-for="RememberMe" class="form-check-input" />
+                <label asp-for="RememberMe" class="form-check-label small text-secondary"></label>
+            </div>
+
+            <button type="submit" class="btn btn-rm-navy w-100 py-2">
+                <i class="bi bi-box-arrow-in-right me-2"></i>Se connecter
+            </button>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

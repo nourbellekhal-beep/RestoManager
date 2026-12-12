@@ -1,0 +1,115 @@
+@model RestoManager.ViewModels.AdminDashboardViewModel
+@{
+    ViewData["Title"] = "Tableau de bord administrateur";
+    var fullName = Context.Session.GetString("FullName") ?? User.Identity?.Name ?? "Administrateur";
+}
+
+<div class="rm-dashboard">
+    <section class="rm-dashboard-hero">
+        <div class="rm-dashboard-hero-content">
+            <span class="rm-eyebrow"><i class="bi bi-stars"></i> Espace administrateur</span>
+            <h2>Bonjour, @fullName.</h2>
+            <p>Voici l’essentiel de votre restaurant. Gérez votre menu, votre équipe et votre salle depuis un seul endroit.</p>
+            <a asp-controller="Dish" asp-action="AvailableMenu" class="rm-hero-link">
+                <i class="bi bi-journal-check"></i> Découvrir le menu <i class="bi bi-arrow-up-right"></i>
+            </a>
+        </div>
+        <div class="rm-dashboard-hero-art" aria-hidden="true">
+            <span class="rm-hero-orbit rm-hero-orbit-one"></span>
+            <span class="rm-hero-orbit rm-hero-orbit-two"></span>
+            <span class="rm-hero-emblem"><i class="bi bi-cup-hot-fill"></i></span>
+            <span class="rm-hero-spark rm-hero-spark-one"><i class="bi bi-stars"></i></span>
+            <span class="rm-hero-spark rm-hero-spark-two"><i class="bi bi-circle-fill"></i></span>
+        </div>
+    </section>
+
+    <div class="rm-section-heading">
+        <div>
+            <span class="rm-section-kicker">En un coup d’œil</span>
+            <h3>Vue d’ensemble</h3>
+        </div>
+        <span class="rm-live-label"><span></span> Données du restaurant</span>
+    </div>
+
+    <section class="row row-cols-1 row-cols-sm-2 row-cols-xl-5 g-3 rm-metrics" aria-label="Indicateurs du restaurant">
+        <div class="col">
+            <article class="rm-metric-card rm-metric-dishes">
+                <div class="rm-metric-top"><span class="rm-metric-icon"><i class="bi bi-egg-fried"></i></span><i class="bi bi-arrow-up-right rm-metric-arrow"></i></div>
+                <div class="rm-metric-label">Plats au menu</div>
+                <div class="rm-metric-value">@Model.TotalDishes</div>
+                <a asp-controller="Dish" asp-action="Index" class="rm-metric-link">Gérer les plats <i class="bi bi-arrow-right"></i></a>
+            </article>
+        </div>
+        <div class="col">
+            <article class="rm-metric-card rm-metric-categories">
+                <div class="rm-metric-top"><span class="rm-metric-icon"><i class="bi bi-tags-fill"></i></span><i class="bi bi-arrow-up-right rm-metric-arrow"></i></div>
+                <div class="rm-metric-label">Catégories</div>
+                <div class="rm-metric-value">@Model.TotalCategories</div>
+                <a asp-controller="Category" asp-action="Index" class="rm-metric-link">Organiser le menu <i class="bi bi-arrow-right"></i></a>
+            </article>
+        </div>
+        <div class="col">
+            <article class="rm-metric-card rm-metric-team">
+                <div class="rm-metric-top"><span class="rm-metric-icon"><i class="bi bi-people-fill"></i></span><i class="bi bi-arrow-up-right rm-metric-arrow"></i></div>
+                <div class="rm-metric-label">Équipe active</div>
+                <div class="rm-metric-value">@Model.ActiveUsers</div>
+                <a asp-controller="User" asp-action="Index" class="rm-metric-link">Gérer l’équipe <i class="bi bi-arrow-right"></i></a>
+            </article>
+        </div>
+        <div class="col">
+            <article class="rm-metric-card rm-metric-tables">
+                <div class="rm-metric-top"><span class="rm-metric-icon"><i class="bi bi-grid-3x3-gap-fill"></i></span><i class="bi bi-arrow-up-right rm-metric-arrow"></i></div>
+                <div class="rm-metric-label">Tables en salle</div>
+                <div class="rm-metric-value">@Model.TotalTables</div>
+                <a asp-controller="RestaurantTable" asp-action="Index" class="rm-metric-link">Voir le plan <i class="bi bi-arrow-right"></i></a>
+            </article>
+        </div>
+        <div class="col">
+            <article class="rm-metric-card rm-metric-available">
+                <div class="rm-metric-top"><span class="rm-metric-icon"><i class="bi bi-check2-circle"></i></span><i class="bi bi-arrow-up-right rm-metric-arrow"></i></div>
+                <div class="rm-metric-label">Tables disponibles</div>
+                <div class="rm-metric-value">@Model.AvailableTables</div>
+                <a asp-controller="RestaurantTable" asp-action="Index" asp-route-status="Available" class="rm-metric-link">Voir les disponibilités <i class="bi bi-arrow-right"></i></a>
+            </article>
+        </div>
+    </section>
+
+    <section class="rm-quick-section">
+        <div class="rm-section-heading">
+            <div>
+                <span class="rm-section-kicker">Gagnez du temps</span>
+                <h3>Actions rapides</h3>
+            </div>
+        </div>
+        <div class="row row-cols-1 row-cols-sm-2 row-cols-xl-4 g-3">
+            <div class="col">
+                <a asp-controller="Dish" asp-action="Create" class="rm-quick-card">
+                    <span class="rm-quick-icon rm-quick-icon-gold"><i class="bi bi-plus-lg"></i></span>
+                    <span class="rm-quick-copy"><strong>Ajouter un plat</strong><small>Enrichir votre menu</small></span>
+                    <i class="bi bi-arrow-up-right rm-quick-arrow"></i>
+                </a>
+            </div>
+            <div class="col">
+                <a asp-controller="Category" asp-action="Create" class="rm-quick-card">
+                    <span class="rm-quick-icon rm-quick-icon-rose"><i class="bi bi-bookmark-plus"></i></span>
+                    <span class="rm-quick-copy"><strong>Créer une catégorie</strong><small>Structurer vos plats</small></span>
+                    <i class="bi bi-arrow-up-right rm-quick-arrow"></i>
+                </a>
+            </div>
+            <div class="col">
+                <a asp-controller="User" asp-action="Create" class="rm-quick-card">
+                    <span class="rm-quick-icon rm-quick-icon-blue"><i class="bi bi-person-plus"></i></span>
+                    <span class="rm-quick-copy"><strong>Inviter un membre</strong><small>Agrandir votre équipe</small></span>
+                    <i class="bi bi-arrow-up-right rm-quick-arrow"></i>
+                </a>
+            </div>
+            <div class="col">
+                <a asp-controller="RestaurantTable" asp-action="Create" class="rm-quick-card">
+                    <span class="rm-quick-icon rm-quick-icon-green"><i class="bi bi-plus-square"></i></span>
+                    <span class="rm-quick-copy"><strong>Ajouter une table</strong><small>Mettre à jour la salle</small></span>
+                    <i class="bi bi-arrow-up-right rm-quick-arrow"></i>
+                </a>
+            </div>
+        </div>
+    </section>
+</div>

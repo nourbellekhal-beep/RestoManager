@@ -1,0 +1,172 @@
+@model RestoManager.ViewModels.DishIndexViewModel
+@{
+    ViewData["Title"] = "Gestion des plats";
+    var isAdmin = User.IsInRole(AppRoles.Administrateur);
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <p class="text-muted mb-0">
+        <strong>@Model.Dishes.Count</strong> plat(s) affiché(s).
+    </p>
+    <div class="d-flex flex-wrap gap-2">
+        <a asp-action="AvailableMenu" class="btn btn-outline-primary">
+            <i class="bi bi-journal-check me-2"></i>Menu disponible (commandes)
+        </a>
+        @if (isAdmin)
+        {
+            <a asp-action="Create" class="btn btn-rm-gold">
+                <i class="bi bi-plus-circle-fill me-2"></i>Nouveau plat
+            </a>
+        }
+    </div>
+</div>
+
+<div class="rm-card mb-4">
+    <form method="get" asp-action="Index" class="row g-3 align-items-end">
+        <div class="col-md-3">
+            <label for="search" class="form-label small fw-semibold text-secondary">Rechercher par nom</label>
+            <div class="input-group">
+                <span class="input-group-text bg-light"><i class="bi bi-search"></i></span>
+                <input type="text" id="search" name="search" value="@Model.SearchTerm" class="form-control" placeholder="Ex. Pizza Margherita..." />
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <label for="categoryId" class="form-label small fw-semibold text-secondary">Catégorie</label>
+            <select id="categoryId" name="categoryId" class="form-select">
+                <option value="">Toutes les catégories</option>
+                @foreach (var cat in Model.Categories)
+                {
+                    <option value="@cat.Id" selected="@(Model.SelectedCategoryId == cat.Id)">@cat.Name</option>
+                }
+            </select>
+        </div>
+
+        <div class="col-md-2">
+            <label for="isAvailable" class="form-label small fw-semibold text-secondary">Disponibilité</label>
+            <select id="isAvailable" name="isAvailable" class="form-select">
+                <option value="">Tous</option>
+                <option value="true" selected="@(Model.SelectedAvailability == true)">Disponible</option>
+                <option value="false" selected="@(Model.SelectedAvailability == false)">Indisponible</option>
+            </select>
+        </div>
+
+        <div class="col-md-2">
+            <label for="sortBy" class="form-label small fw-semibold text-secondary">Trier par</label>
+            <select id="sortBy" name="sortBy" class="form-select">
+                <option value="name_asc" selected="@(Model.SortBy == "name_asc")">Nom (A → Z)</option>
+                <option value="name_desc" selected="@(Model.SortBy == "name_desc")">Nom (Z → A)</option>
+                <option value="price_asc" selected="@(Model.SortBy == "price_asc")">Prix croissant</option>
+                <option value="price_desc" selected="@(Model.SortBy == "price_desc")">Prix décroissant</option>
+            </select>
+        </div>
+
+        <div class="col-md-2 d-flex gap-2">
+            <button type="submit" class="btn btn-rm-navy flex-grow-1">Filtrer</button>
+            <a asp-action="Index" class="btn btn-outline-secondary" title="Réinitialiser">
+                <i class="bi bi-arrow-counterclockwise"></i>
+            </a>
+        </div>
+    </form>
+</div>
+
+<div class="rm-card">
+    @if (!Model.Dishes.Any())
+    {
+        <div class="text-center py-5 text-muted">
+            <i class="bi bi-egg-fried fs-1 d-block mb-2"></i>
+            Aucun plat ne correspond aux critères sélectionnés.
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th style="width: 72px;">Image</th>
+                        <th>Plat</th>
+                        <th>Catégorie</th>
+                        <th>Prix</th>
+                        <th>Disponibilité</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var dish in Model.Dishes)
+                    {
+                        <tr>
+                            <td>
+                                @if (!string.IsNullOrWhiteSpace(dish.ImageUrl))
+                                {
+                                    <img src="@dish.ImageUrl" alt="@dish.Name" class="rounded-3 object-fit-cover border"
+                                         style="width: 56px; height: 56px;" />
+                                }
+                                else
+                                {
+                                    <div class="rounded-3 bg-light border d-flex align-items-center justify-content-center text-muted"
+                                         style="width: 56px; height: 56px;">
+                                        <i class="bi bi-image"></i>
+                                    </div>
+                                }
+                            </td>
+                            <td>
+                                <div class="fw-semibold" style="color: var(--rm-navy);">@dish.Name</div>
+                                @if (!string.IsNullOrWhiteSpace(dish.Description))
+                                {
+                                    <div class="text-muted small text-truncate" style="max-width: 320px;">@dish.Description</div>
+                                }
+                            </td>
+                            <td>
+                                <span class="badge-rm-role">@(dish.Category?.Name ?? "-")</span>
+                            </td>
+                            <td class="fw-bold" style="color: var(--rm-navy);">@dish.Price.ToString("0.00") DH</td>
+                            <td>
+                                @if (dish.IsAvailable)
+                                {
+                                    <span class="badge bg-success-subtle text-success rounded-pill px-3 py-2">
+                                        <i class="bi bi-check-circle-fill me-1"></i>Disponible
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-danger-subtle text-danger rounded-pill px-3 py-2">
+                                        <i class="bi bi-slash-circle-fill me-1"></i>Indisponible
+                                    </span>
+                                }
+                            </td>
+                            <td class="text-end">
+                                <div class="d-inline-flex gap-1">
+                                    <a asp-action="Details" asp-route-id="@dish.Id" class="btn btn-sm btn-outline-secondary" title="Consulter">
+                                        <i class="bi bi-eye"></i>
+                                    </a>
+                                    @if (isAdmin)
+                                    {
+                                        <a asp-action="Edit" asp-route-id="@dish.Id" class="btn btn-sm btn-outline-primary" title="Modifier">
+                                            <i class="bi bi-pencil"></i>
+                                        </a>
+                                        <form asp-action="ToggleAvailability" asp-route-id="@dish.Id" method="post" class="d-inline">
+                                            @Html.AntiForgeryToken()
+                                            @if (dish.IsAvailable)
+                                            {
+                                                <button type="submit" class="btn btn-sm btn-outline-danger" title="Désactiver le plat">
+                                                    <i class="bi bi-toggle-on"></i>
+                                                </button>
+                                            }
+                                            else
+                                            {
+                                                <button type="submit" class="btn btn-sm btn-outline-success" title="Réactiver le plat">
+                                                    <i class="bi bi-toggle-off"></i>
+                                                </button>
+                                            }
+                                        </form>
+                                    }
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

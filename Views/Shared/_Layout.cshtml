@@ -1,0 +1,164 @@
+﻿@using RestoManager.Models
+@{
+    var controller = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+    var isAuthenticated = User.Identity?.IsAuthenticated ?? false;
+    var isAdmin = User.IsInRole(AppRoles.Administrateur);
+    var fullName = Context.Session.GetString("FullName") ?? User.Identity?.Name ?? "Utilisateur";
+    var userRole = Context.Session.GetString("UserRole")
+                   ?? (isAdmin ? AppRoles.Administrateur : User.IsInRole(AppRoles.Serveur) ? AppRoles.Serveur : AppRoles.Cuisinier);
+    var initials = string.Join("", fullName.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(s => char.ToUpperInvariant(s[0])));
+    if (string.IsNullOrEmpty(initials)) { initials = "RM"; }
+}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <script>
+        try {
+            document.documentElement.dataset.theme = localStorage.getItem('rm-theme') === 'dark' ? 'dark' : 'light';
+        } catch { }
+    </script>
+    <title>@ViewData["Title"] - RestoManager</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com"/>
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"/>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css"/>
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true"/>
+    <link rel="stylesheet" href="~/RestoManager.styles.css" asp-append-version="true"/>
+</head>
+<body>
+@if (isAuthenticated)
+{
+    <div class="rm-shell">
+        <div id="rmBackdrop" class="rm-sidebar-backdrop" onclick="toggleSidebar()"></div>
+
+        <aside id="rmSidebar" class="rm-sidebar">
+            <div class="rm-brand">
+                <div class="rm-brand-badge">
+                    <i class="bi bi-award-fill"></i>
+                </div>
+                <div>
+                    <div class="rm-brand-title">RestoManager</div>
+                    <div class="rm-brand-sub">Administration</div>
+                </div>
+            </div>
+
+            <nav class="rm-nav">
+                <div class="rm-nav-section">Navigation</div>
+
+                @if (isAdmin)
+                {
+                    <a class="rm-nav-link @(controller == "Admin" ? "active" : "")"
+                       asp-controller="Admin" asp-action="Index">
+                        <i class="bi bi-speedometer2"></i>
+                        <span>Dashboard</span>
+                    </a>
+
+                    <a class="rm-nav-link @(controller == "User" ? "active" : "")"
+                       asp-controller="User" asp-action="Index">
+                        <i class="bi bi-people-fill"></i>
+                        <span>Utilisateurs</span>
+                    </a>
+
+                    <a class="rm-nav-link @(controller == "Category" ? "active" : "")"
+                       asp-controller="Category" asp-action="Index">
+                        <i class="bi bi-tags-fill"></i>
+                        <span>Catégories</span>
+                    </a>
+                }
+
+                <a class="rm-nav-link @(controller == "Dish" ? "active" : "")"
+                   asp-controller="Dish" asp-action="Index">
+                    <i class="bi bi-egg-fried"></i>
+                    <span>Plats</span>
+                </a>
+
+                @if (isAdmin || User.IsInRole(AppRoles.Serveur))
+                {
+                    <a class="rm-nav-link @(controller == "RestaurantTable" ? "active" : "")"
+                       asp-controller="RestaurantTable" asp-action="Index">
+                        <i class="bi bi-grid-3x3-gap-fill"></i>
+                        <span>Tables</span>
+                    </a>
+                }
+            </nav>
+
+            <div class="rm-sidebar-footer">
+                <form asp-controller="Account" asp-action="Logout" method="post" class="m-0">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="rm-nav-link rm-logout-btn">
+                        <i class="bi bi-box-arrow-left"></i>
+                        <span>Déconnexion</span>
+                    </button>
+                </form>
+            </div>
+        </aside>
+
+        <div class="rm-main">
+            <header class="rm-topbar">
+                <div class="d-flex align-items-center gap-3">
+                    <button type="button" class="btn btn-outline-secondary btn-sm d-lg-none" onclick="toggleSidebar()" aria-label="Menu">
+                        <i class="bi bi-list fs-5"></i>
+                    </button>
+                    <h1 class="rm-page-title">@ViewData["Title"]</h1>
+                </div>
+
+                <div class="rm-topbar-actions">
+                    <button type="button" class="rm-theme-toggle" data-theme-toggle aria-label="Activer le mode sombre" title="Activer le mode sombre">
+                        <i class="bi bi-moon-stars-fill" aria-hidden="true"></i>
+                        <span class="d-none d-md-inline" data-theme-label>Mode sombre</span>
+                    </button>
+                    <div class="rm-user-chip">
+                        <div class="rm-user-avatar">@initials</div>
+                        <div class="d-none d-sm-block lh-sm">
+                            <div class="fw-semibold small">@fullName</div>
+                            <div class="text-muted" style="font-size: 0.72rem;">@userRole</div>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <main role="main" class="rm-content">
+                @if (TempData["SuccessMessage"] is string successMsg)
+                {
+                    <div class="alert alert-success alert-dismissible fade show shadow-sm border-0 rounded-3 mb-4" role="alert">
+                        <i class="bi bi-check-circle-fill me-2"></i>@successMsg
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fermer"></button>
+                    </div>
+                }
+                @if (TempData["ErrorMessage"] is string errorMsg)
+                {
+                    <div class="alert alert-danger alert-dismissible fade show shadow-sm border-0 rounded-3 mb-4" role="alert">
+                        <i class="bi bi-exclamation-triangle-fill me-2"></i>@errorMsg
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fermer"></button>
+                    </div>
+                }
+
+                @RenderBody()
+            </main>
+        </div>
+    </div>
+}
+else
+{
+    <button type="button" class="rm-theme-toggle rm-public-theme-toggle" data-theme-toggle aria-label="Activer le mode sombre" title="Activer le mode sombre">
+        <i class="bi bi-moon-stars-fill" aria-hidden="true"></i>
+        <span data-theme-label>Mode sombre</span>
+    </button>
+    @RenderBody()
+}
+
+<script src="~/lib/jquery/dist/jquery.min.js"></script>
+<script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+<script src="~/js/site.js" asp-append-version="true"></script>
+<script>
+    function toggleSidebar() {
+        document.getElementById('rmSidebar')?.classList.toggle('open');
+        document.getElementById('rmBackdrop')?.classList.toggle('show');
+    }
+</script>
+@await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

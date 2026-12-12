@@ -1,0 +1,43 @@
+@model RestoManager.Models.RestaurantTable
+@{
+    ViewData["Title"] = $"Table n°{Model.TableNumber}";
+    var isAdmin = User.IsInRole(AppRoles.Administrateur);
+    var badgeClass = Model.Status switch
+    {
+        TableStatus.Available => "bg-success-subtle text-success",
+        TableStatus.Occupied => "bg-danger-subtle text-danger",
+        TableStatus.Reserved => "bg-warning-subtle text-warning",
+        _ => "bg-secondary-subtle text-secondary"
+    };
+}
+
+<div class="rm-card mx-auto" style="max-width: 560px;">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h4 class="fw-bold mb-0" style="color: var(--rm-navy);">Table n°@Model.TableNumber</h4>
+        <a asp-action="Index" class="btn btn-outline-secondary btn-sm">
+            <i class="bi bi-arrow-left me-1"></i>Retour au plan
+        </a>
+    </div>
+
+    <dl class="row mb-4">
+        <dt class="col-sm-4 text-muted">Numéro</dt>
+        <dd class="col-sm-8 fw-bold">Table @Model.TableNumber</dd>
+
+        <dt class="col-sm-4 text-muted">Capacité</dt>
+        <dd class="col-sm-8">@Model.Capacity personne(s)</dd>
+
+        <dt class="col-sm-4 text-muted">Statut</dt>
+        <dd class="col-sm-8">
+            <span class="badge @badgeClass rounded-pill px-3 py-2">@Model.Status</span>
+        </dd>
+    </dl>
+
+    @if (isAdmin)
+    {
+        <div class="d-flex justify-content-end gap-2">
+            <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-rm-navy">
+                <i class="bi bi-pencil me-1"></i>Modifier
+            </a>
+        </div>
+    }
+</div>

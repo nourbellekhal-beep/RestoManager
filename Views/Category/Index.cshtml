@@ -1,0 +1,100 @@
+@model IReadOnlyList<RestoManager.Models.Category>
+@{
+    ViewData["Title"] = "Gestion des catégories";
+    var search = ViewBag.Search as string;
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <p class="text-muted mb-0">
+        <strong>@Model.Count</strong> catégorie(s) affichée(s).
+    </p>
+    <a asp-action="Create" class="btn btn-rm-gold">
+        <i class="bi bi-plus-circle-fill me-2"></i>Nouvelle catégorie
+    </a>
+</div>
+
+<div class="rm-card mb-4">
+    <form method="get" asp-action="Index" class="row g-3 align-items-end">
+        <div class="col-md-9">
+            <label for="search" class="form-label small fw-semibold text-secondary">Rechercher une catégorie</label>
+            <div class="input-group">
+                <span class="input-group-text bg-light"><i class="bi bi-search"></i></span>
+                <input type="text" id="search" name="search" value="@search" class="form-control"
+                       placeholder="Ex. Entrées, Plats principaux, Pizzas, Boissons, Desserts..." />
+            </div>
+        </div>
+        <div class="col-md-3 d-flex gap-2">
+            <button type="submit" class="btn btn-rm-navy flex-grow-1">Rechercher</button>
+            <a asp-action="Index" class="btn btn-outline-secondary" title="Réinitialiser">
+                <i class="bi bi-arrow-counterclockwise"></i>
+            </a>
+        </div>
+    </form>
+</div>
+
+<div class="rm-card">
+    @if (!Model.Any())
+    {
+        <div class="text-center py-5 text-muted">
+            <i class="bi bi-tags fs-1 d-block mb-2"></i>
+            Aucune catégorie trouvée.
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Nom</th>
+                        <th>Description</th>
+                        <th class="text-center">Nombre de plats</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var category in Model)
+                    {
+                        var dishCount = category.Dishes.Count;
+                        <tr>
+                            <td class="fw-semibold" style="color: var(--rm-navy);">@category.Name</td>
+                            <td class="text-muted">
+                                @(string.IsNullOrWhiteSpace(category.Description) ? "Aucune description" : category.Description)
+                            </td>
+                            <td class="text-center">
+                                <span class="badge-rm-navy">@dishCount plat(s)</span>
+                            </td>
+                            <td class="text-end">
+                                <div class="d-inline-flex gap-1">
+                                    <a asp-action="Details" asp-route-id="@category.Id" class="btn btn-sm btn-outline-secondary" title="Détails">
+                                        <i class="bi bi-eye"></i>
+                                    </a>
+                                    <a asp-action="Edit" asp-route-id="@category.Id" class="btn btn-sm btn-outline-primary" title="Modifier">
+                                        <i class="bi bi-pencil"></i>
+                                    </a>
+                                    @if (dishCount == 0)
+                                    {
+                                        <form asp-action="Delete" asp-route-id="@category.Id" method="post" class="d-inline">
+                                            @Html.AntiForgeryToken()
+                                            <button type="submit" class="btn btn-sm btn-outline-danger" title="Supprimer"
+                                                    onclick="return confirm('Voulez-vous vraiment supprimer la catégorie « @category.Name » ?');">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </form>
+                                    }
+                                    else
+                                    {
+                                        <button type="button" class="btn btn-sm btn-outline-secondary" disabled
+                                                title="Suppression impossible : cette catégorie contient des plats.">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    }
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

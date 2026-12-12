@@ -1,0 +1,41 @@
+@model RestoManager.Models.Category
+@{
+    ViewData["Title"] = "Détails de la catégorie";
+}
+
+<div class="rm-card mx-auto" style="max-width: 720px;">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h4 class="fw-bold mb-0" style="color: var(--rm-navy);">@Model.Name</h4>
+        <a asp-action="Index" class="btn btn-outline-secondary btn-sm">
+            <i class="bi bi-arrow-left me-1"></i>Retour à la liste
+        </a>
+    </div>
+
+    <dl class="row mb-4">
+        <dt class="col-sm-3 text-muted">Description</dt>
+        <dd class="col-sm-9">@(string.IsNullOrWhiteSpace(Model.Description) ? "Aucune description" : Model.Description)</dd>
+
+        <dt class="col-sm-3 text-muted">Plats associés</dt>
+        <dd class="col-sm-9"><span class="badge-rm-navy">@Model.Dishes.Count plat(s)</span></dd>
+    </dl>
+
+    @if (Model.Dishes.Any())
+    {
+        <h6 class="fw-bold mb-2" style="color: var(--rm-navy);">Liste des plats de cette catégorie</h6>
+        <ul class="list-group list-group-flush mb-4">
+            @foreach (var dish in Model.Dishes.OrderBy(d => d.Name))
+            {
+                <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+                    <span>@dish.Name</span>
+                    <span class="fw-semibold">@dish.Price.ToString("0.00") DH</span>
+                </li>
+            }
+        </ul>
+    }
+
+    <div class="d-flex justify-content-end gap-2">
+        <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-rm-navy">
+            <i class="bi bi-pencil me-1"></i>Modifier
+        </a>
+    </div>
+</div>

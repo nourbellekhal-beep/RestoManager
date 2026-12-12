@@ -1,0 +1,279 @@
+@model IReadOnlyList<RestoManager.Models.RestaurantTable>
+@{
+    ViewData["Title"] = "Plan interactif des tables";
+    var search = ViewBag.Search as string;
+    var selectedStatus = ViewBag.SelectedStatus as TableStatus?;
+    int totalCount = ViewBag.TotalCount ?? 0;
+    int availableCount = ViewBag.AvailableCount ?? 0;
+    int occupiedCount = ViewBag.OccupiedCount ?? 0;
+    int reservedCount = ViewBag.ReservedCount ?? 0;
+    var isAdmin = User.IsInRole(AppRoles.Administrateur);
+}
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-3">
+        <div class="rm-card py-3">
+            <div class="text-muted small fw-semibold">Total des tables</div>
+            <div class="fs-3 fw-bold" style="color: var(--rm-navy);">@totalCount</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="rm-card py-3 border-start border-4 border-success">
+            <div class="text-muted small fw-semibold">Tables disponibles</div>
+            <div class="fs-3 fw-bold text-success">@availableCount</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="rm-card py-3 border-start border-4 border-danger">
+            <div class="text-muted small fw-semibold">Tables occupées</div>
+            <div class="fs-3 fw-bold text-danger">@occupiedCount</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="rm-card py-3 border-start border-4 border-warning">
+            <div class="text-muted small fw-semibold">Tables réservées</div>
+            <div class="fs-3 fw-bold" style="color: #EA580C;">@reservedCount</div>
+        </div>
+    </div>
+</div>
+
+<div class="rm-card mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-end gap-3">
+        <form method="get" asp-action="Index" class="row g-3 align-items-end flex-grow-1">
+            <div class="col-md-4">
+                <label for="search" class="form-label small fw-semibold text-secondary">Rechercher une table (numéro ou capacité)</label>
+                <div class="input-group">
+                    <span class="input-group-text bg-light"><i class="bi bi-search"></i></span>
+                    <input type="text" id="search" name="search" value="@search" class="form-control" placeholder="Ex. 4" />
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <label for="status" class="form-label small fw-semibold text-secondary">Filtrer par statut</label>
+                <select id="status" name="status" class="form-select">
+                    <option value="">Tous les statuts</option>
+                    <option value="Available" selected="@(selectedStatus == TableStatus.Available)">Available (Disponible)</option>
+                    <option value="Occupied" selected="@(selectedStatus == TableStatus.Occupied)">Occupied (Occupée)</option>
+                    <option value="Reserved" selected="@(selectedStatus == TableStatus.Reserved)">Reserved (Réservée)</option>
+                </select>
+            </div>
+
+            <div class="col-md-4 d-flex gap-2">
+                <button type="submit" class="btn btn-rm-navy flex-grow-1">Filtrer</button>
+                <a asp-action="Index" class="btn btn-outline-secondary" title="Réinitialiser">
+                    <i class="bi bi-arrow-counterclockwise"></i>
+                </a>
+            </div>
+        </form>
+
+        @if (isAdmin)
+        {
+            <div>
+                <a asp-action="Create" class="btn btn-rm-gold">
+                    <i class="bi bi-plus-circle-fill me-2"></i>Ajouter une table
+                </a>
+            </div>
+        }
+    </div>
+</div>
+
+<div class="rm-card mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+        <div>
+            <h5 class="fw-bold mb-1" style="color: var(--rm-navy);">
+                <i class="bi bi-map me-2 text-warning"></i>Plan interactif du restaurant (vue du dessus)
+            </h5>
+            <p class="text-muted small mb-0">
+                Cliquez sur une table pour consulter ou modifier ses informations en temps réel.
+            </p>
+        </div>
+
+        <div class="d-flex flex-wrap gap-3 small fw-semibold">
+            <span class="d-inline-flex align-items-center gap-2">
+                <span class="rm-legend-dot rm-legend-available"></span>Available (Vert)
+            </span>
+            <span class="d-inline-flex align-items-center gap-2">
+                <span class="rm-legend-dot rm-legend-occupied"></span>Occupied (Rouge)
+            </span>
+            <span class="d-inline-flex align-items-center gap-2">
+                <span class="rm-legend-dot rm-legend-reserved"></span>Reserved (Orange)
+            </span>
+        </div>
+    </div>
+
+    <div class="rm-floor-plan">
+        <div class="rm-floor-zone-bar">
+            <span class="rm-zone-tag"><i class="bi bi-door-open"></i>Entrée &amp; Accueil</span>
+            <span class="text-muted small fw-semibold">@Model.Count table(s) affichée(s)</span>
+        </div>
+
+        @if (!Model.Any())
+        {
+            <div class="text-center py-5 text-muted">
+                <i class="bi bi-grid-3x3-gap fs-1 d-block mb-2"></i>
+                Aucune table enregistrée ou correspondant aux filtres.
+            </div>
+        }
+        else
+        {
+            <div class="rm-floor-grid">
+                @foreach (var table in Model)
+                {
+                    var statusClass = table.Status switch
+                    {
+                        TableStatus.Available => "rm-table-available",
+                        TableStatus.Occupied => "rm-table-occupied",
+                        TableStatus.Reserved => "rm-table-reserved",
+                        _ => "rm-table-available"
+                    };
+
+                    var shapeClass = table.Capacity <= 2 ? "round" : table.Capacity >= 6 ? "wide" : "";
+                    var topChairs = Math.Max(1, (int)Math.Ceiling(Math.Min(table.Capacity, 8) / 2.0));
+                    var bottomChairs = Math.Max(1, Math.Min(table.Capacity, 8) - topChairs);
+
+                    <button type="button"
+                            class="rm-table-spot @statusClass"
+                            onclick="openTableModal(@table.Id, @table.TableNumber, @table.Capacity, '@table.Status')"
+                            title="Table @table.TableNumber - @table.Capacity places - @table.Status">
+                        <div class="rm-table-assembly">
+                            <div class="rm-chairs-row">
+                                @for (var i = 0; i < topChairs; i++)
+                                {
+                                    <span class="rm-chair"></span>
+                                }
+                            </div>
+                            <div class="rm-table-surface @shapeClass">
+                                <div class="rm-table-number">Table @table.TableNumber</div>
+                                <div class="rm-table-cap"><i class="bi bi-people-fill me-1"></i>@table.Capacity pers.</div>
+                                <div class="rm-table-status-pill">@table.Status</div>
+                            </div>
+                            <div class="rm-chairs-row">
+                                @for (var i = 0; i < bottomChairs; i++)
+                                {
+                                    <span class="rm-chair"></span>
+                                }
+                            </div>
+                        </div>
+                    </button>
+                }
+            </div>
+        }
+
+        <div class="rm-floor-zone-bar mt-3 mb-0 justify-content-center">
+            <span class="rm-zone-tag"><i class="bi bi-fire"></i>Cuisine &amp; Passe</span>
+        </div>
+    </div>
+</div>
+
+<!-- Modal interactive de consultation / modification -->
+<div class="modal fade" id="tableModal" tabindex="-1" aria-labelledby="tableModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 rounded-4 shadow">
+            <div class="modal-header border-0 pb-0">
+                <h5 class="modal-title fw-bold" id="tableModalTitle" style="color: var(--rm-navy);">Table</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+            </div>
+
+            @if (isAdmin)
+            {
+                <form asp-action="EditFromPlan" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" id="modalTableId" name="Id" />
+                    <div class="modal-body">
+                        <div class="mb-3">
+                            <label for="modalTableNumber" class="form-label small fw-semibold">Numéro de table</label>
+                            <input type="number" id="modalTableNumber" name="TableNumber" min="1" max="9999" class="form-control" required />
+                        </div>
+                        <div class="mb-3">
+                            <label for="modalTableCapacity" class="form-label small fw-semibold">Capacité (places)</label>
+                            <input type="number" id="modalTableCapacity" name="Capacity" min="1" max="50" class="form-control" required />
+                        </div>
+                        <div class="mb-2">
+                            <label for="modalTableStatus" class="form-label small fw-semibold">Statut</label>
+                            <select id="modalTableStatus" name="Status" class="form-select">
+                                <option value="Available">Available (Vert — Disponible)</option>
+                                <option value="Occupied">Occupied (Rouge — Occupée)</option>
+                                <option value="Reserved">Reserved (Orange — Réservée)</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="modal-footer border-0 justify-content-between">
+                        <a id="modalDetailsLink" href="#" class="btn btn-outline-secondary btn-sm">
+                            <i class="bi bi-eye me-1"></i>Fiche complète
+                        </a>
+                        <div class="d-flex gap-2">
+                            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Fermer</button>
+                            <button type="submit" class="btn btn-rm-navy">
+                                <i class="bi bi-check-lg me-1"></i>Enregistrer
+                            </button>
+                        </div>
+                    </div>
+                </form>
+
+                <div class="px-3 pb-3 pt-0 d-flex justify-content-end">
+                    <form id="modalDeleteForm" method="post" asp-action="Delete" class="m-0">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" id="modalDeleteBtn" class="btn btn-sm btn-outline-danger"
+                                onclick="return confirm('Voulez-vous vraiment supprimer cette table ?');">
+                            <i class="bi bi-trash me-1"></i>Supprimer la table
+                        </button>
+                    </form>
+                </div>
+            }
+            else
+            {
+                <div class="modal-body">
+                    <dl class="row mb-0">
+                        <dt class="col-5 text-muted">Numéro</dt>
+                        <dd class="col-7 fw-bold" id="readTableNumber"></dd>
+                        <dt class="col-5 text-muted">Capacité</dt>
+                        <dd class="col-7" id="readTableCapacity"></dd>
+                        <dt class="col-5 text-muted">Statut</dt>
+                        <dd class="col-7 fw-semibold" id="readTableStatus"></dd>
+                    </dl>
+                </div>
+                <div class="modal-footer border-0">
+                    <a id="modalDetailsLink" href="#" class="btn btn-rm-navy btn-sm">Fiche complète</a>
+                    <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Fermer</button>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function openTableModal(id, number, capacity, status) {
+            document.getElementById('tableModalTitle').textContent = 'Table n°' + number;
+            const detailsLink = document.getElementById('modalDetailsLink');
+            if (detailsLink) {
+                detailsLink.href = '/RestaurantTable/Details/' + id;
+            }
+
+            const idInput = document.getElementById('modalTableId');
+            if (idInput) {
+                idInput.value = id;
+                document.getElementById('modalTableNumber').value = number;
+                document.getElementById('modalTableCapacity').value = capacity;
+                document.getElementById('modalTableStatus').value = status;
+
+                const deleteForm = document.getElementById('modalDeleteForm');
+                const deleteBtn = document.getElementById('modalDeleteBtn');
+                if (deleteForm && deleteBtn) {
+                    deleteForm.action = '/RestaurantTable/Delete/' + id;
+                    deleteBtn.disabled = status !== 'Available';
+                    deleteBtn.title = status !== 'Available'
+                        ? 'Suppression impossible : la table est occupée ou réservée.'
+                        : 'Supprimer cette table';
+                }
+            } else {
+                document.getElementById('readTableNumber').textContent = 'Table ' + number;
+                document.getElementById('readTableCapacity').textContent = capacity + ' personne(s)';
+                document.getElementById('readTableStatus').textContent = status;
+            }
+
+            const modal = new bootstrap.Modal(document.getElementById('tableModal'));
+            modal.show();
+        }
+    </script>
+}
