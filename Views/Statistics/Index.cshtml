@@ -1,0 +1,299 @@
+@using System.Text.Json
+@model RestoManager.Models.ViewModels.StatisticsPageViewModel
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "Statistiques";
+    var days = JsonSerializer.Serialize(Model.DayLabels);
+    var dayTotals = JsonSerializer.Serialize(Model.DayTotals);
+    var months = JsonSerializer.Serialize(Model.MonthLabels);
+    var monthTotals = JsonSerializer.Serialize(Model.MonthTotals);
+}
+
+<div class="page-heading insights-page-heading">
+    <div>
+        <p>Le chiffre d'affaires est calculé à partir des paiements confirmés enregistrés.</p>
+    </div>
+</div>
+
+<div class="insights-statistics">
+    <section class="insights-stat-overview">
+        <article class="insights-hero insights-stat-hero">
+            <div class="insights-hero-copy">
+                <span class="insights-eyebrow"><i class="bi bi-wallet2" aria-hidden="true"></i> Encaissements &amp; résultat du jour</span>
+                <strong class="insights-hero-value amount">@Model.RevenueToday.ToString("N2") <small>DH</small></strong>
+                <span class="insights-hero-note">Paiements confirmés aujourd'hui · cumul enregistré : @Model.Revenue.ToString("N2") DH</span>
+            </div>
+            <div class="insights-sparkline-wrap">
+                <span>Évolution quotidienne disponible</span>
+                <canvas id="revenue-sparkline" aria-label="Évolution des encaissements journaliers"></canvas>
+            </div>
+        </article>
+
+        <div class="insights-kpi-stack">
+            <article class="insights-kpi">
+                <span class="insights-kpi-icon insights-kpi-icon-gold" aria-hidden="true"><i class="bi bi-graph-up"></i></span>
+                <div>
+                    <span class="insights-kpi-label">Ventes totales</span>
+                    <strong class="insights-kpi-value amount">@Model.Revenue.ToString("N2") <small>DH</small></strong>
+                    <span class="insights-kpi-note">Total des paiements confirmés</span>
+                </div>
+            </article>
+            <article class="insights-kpi">
+                <span class="insights-kpi-icon insights-kpi-icon-sage" aria-hidden="true"><i class="bi bi-receipt"></i></span>
+                <div>
+                    <span class="insights-kpi-label">Commandes totales</span>
+                    <strong class="insights-kpi-value amount">@Model.OrderCount</strong>
+                    <span class="insights-kpi-note">Hors commandes annulées</span>
+                </div>
+            </article>
+        </div>
+    </section>
+
+    <div class="insights-stat-status-grid">
+        <article class="insights-status-card">
+            <span class="insights-status-dot insights-status-dot-gold"></span>
+            <span>En préparation</span>
+            <strong class="amount">@Model.PreparingCount</strong>
+        </article>
+        <article class="insights-status-card">
+            <span class="insights-status-dot insights-status-dot-sage"></span>
+            <span>Servies</span>
+            <strong class="amount">@Model.ServedCount</strong>
+        </article>
+    </div>
+
+    <div class="insights-stats-toolbar">
+        <div>
+            <span class="insights-eyebrow">Analyse des ventes</span>
+            <h2>Évolution du chiffre d'affaires</h2>
+        </div>
+        <nav class="insights-chart-switcher" aria-label="Période des ventes">
+            <a class="active" href="#day-chart-panel">Par jour</a>
+            <a href="#month-chart-panel">Par mois</a>
+        </nav>
+    </div>
+
+    <div class="insights-chart-grid">
+        <section class="panel insights-panel insights-chart-panel" id="day-chart-panel">
+            <div class="insights-panel-heading">
+                <div>
+                    <h3>Ventes par jour</h3>
+                    <p>Historique des paiements confirmés disponibles.</p>
+                </div>
+                <span class="insights-chart-legend"><i></i> Encaissements</span>
+            </div>
+            <div class="insights-chart-wrap">
+                <canvas id="day-chart" aria-label="Courbe des ventes par jour"></canvas>
+            </div>
+        </section>
+
+        <section class="panel insights-panel insights-category-panel">
+            <div class="insights-panel-heading">
+                <div>
+                    <h3>Ventes par catégorie</h3>
+                    <p>Répartition des ventes par famille de menu.</p>
+                </div>
+                <span class="insights-heading-icon" aria-hidden="true"><i class="bi bi-bar-chart"></i></span>
+            </div>
+            @if (!Model.CategorySales.Any())
+            {
+                <div class="insights-unavailable">
+                    <span class="insights-unavailable-icon" aria-hidden="true"><i class="bi bi-info-lg"></i></span>
+                    <strong>Ventilation indisponible</strong>
+                    <span>Les statistiques actuelles ne fournissent pas de montants par catégorie.</span>
+                </div>
+            }
+            else
+            {
+                var categoryMax = Model.CategorySales.Max(s => s.Amount);
+                <div class="insights-category-sales">
+                    @foreach (var category in Model.CategorySales)
+                    {
+                        var width = categoryMax > 0
+                            ? (int)Math.Round(category.Amount * 100m / categoryMax)
+                            : 0;
+                        <article class="insights-category-row">
+                            <div class="insights-category-row-heading">
+                                <span>
+                                    <strong>@category.Name</strong>
+                                    <small>@category.Quantity article(s) vendu(s)</small>
+                                </span>
+                                <strong class="amount">@category.Amount.ToString("N2") DH</strong>
+                            </div>
+                            <div class="insights-category-bar" aria-label="@category.Name : @category.Amount.ToString("N2") DH">
+                                <span style="width:@width%"></span>
+                            </div>
+                        </article>
+                    }
+                </div>
+            }
+        </section>
+
+        <section class="panel insights-panel insights-month-chart" id="month-chart-panel">
+            <div class="insights-panel-heading">
+                <div>
+                    <h3>Ventes par mois</h3>
+                    <p>Montants mensuels issus des paiements enregistrés.</p>
+                </div>
+                <span class="insights-heading-icon" aria-hidden="true"><i class="bi bi-calendar3"></i></span>
+            </div>
+            <div class="insights-chart-wrap insights-chart-wrap-short">
+                <canvas id="month-chart" aria-label="Histogramme des ventes par mois"></canvas>
+            </div>
+        </section>
+    </div>
+
+    <section class="insights-dishes-section">
+        <div class="insights-section-heading">
+            <div>
+                <span class="insights-eyebrow">Performance du menu</span>
+                <h2>Plats les plus vendus</h2>
+                <p>Quantités et montants calculés à partir des commandes enregistrées.</p>
+            </div>
+        </div>
+
+        @if (!Model.TopDishes.Any())
+        {
+            <div class="panel insights-empty insights-dishes-empty">
+                <i class="bi bi-bar-chart-line" aria-hidden="true"></i>
+                <span><strong>Aucune vente enregistrée.</strong></span>
+            </div>
+        }
+        else
+        {
+            <div class="insights-dishes-grid">
+                <section class="panel insights-panel insights-dish-list">
+                    <div class="insights-panel-heading">
+                        <div>
+                            <h3>Classement détaillé</h3>
+                            <p>Montant total et quantité vendue.</p>
+                        </div>
+                    </div>
+                    <div class="insights-top-dish-rows">
+                        @foreach (var dish in Model.TopDishes)
+                        {
+                            <article class="insights-dish-row">
+                                <span class="insights-rank">#@dish.Rank</span>
+                                <span class="insights-dish-photo insights-dish-placeholder" aria-hidden="true"><i class="bi bi-cup-hot"></i></span>
+                                <span class="insights-dish-copy"><strong>@dish.Name</strong><small>@dish.Quantity vendu(s)</small></span>
+                                <strong class="insights-dish-count amount">@dish.Amount.ToString("N2") DH</strong>
+                            </article>
+                        }
+                    </div>
+                </section>
+
+                <section class="panel insights-panel insights-top-dishes">
+                    <div class="insights-panel-heading">
+                        <div>
+                            <h3>Top 3</h3>
+                            <p>Plats les plus commandés.</p>
+                        </div>
+                        <span class="insights-heading-icon" aria-hidden="true"><i class="bi bi-trophy"></i></span>
+                    </div>
+                    <div class="insights-top-dishes-grid">
+                        @foreach (var dish in Model.TopDishes.Take(3))
+                        {
+                            <article class="insights-top-dish">
+                                <span class="insights-top-dish-image insights-dish-placeholder" aria-hidden="true"><i class="bi bi-cup-hot"></i></span>
+                                <span class="insights-top-dish-rank">N° @dish.Rank</span>
+                                <strong>@dish.Name</strong>
+                                <span class="amount">@dish.Amount.ToString("N2") DH <small>CA généré</small></span>
+                                <small>@dish.Quantity vendu(s)</small>
+                            </article>
+                        }
+                    </div>
+                </section>
+            </div>
+        }
+    </section>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+    <script>
+        const forest = "#C4892B";
+        const clay = "#D9A13B";
+        const formatDh = value => `${Number(value).toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} DH`;
+        const common = {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { intersect: false, mode: "index" },
+            plugins: {
+                legend: { display: false },
+                tooltip: {
+                    backgroundColor: "#302519",
+                    titleColor: "#FFFDFB",
+                    bodyColor: "#FFFDFB",
+                    padding: 12,
+                    callbacks: { label: context => ` ${formatDh(context.raw)}` }
+                }
+            },
+            scales: {
+                x: { grid: { display: false }, ticks: { color: "#786A58" } },
+                y: {
+                    beginAtZero: true,
+                    grid: { color: "rgba(228, 211, 180, .55)" },
+                    ticks: { color: "#786A58", callback: value => `${Number(value).toLocaleString("fr-FR")} DH` }
+                }
+            }
+        };
+        new Chart(document.getElementById("day-chart"), {
+            type: "line",
+            data: {
+                labels: @Html.Raw(days),
+                datasets: [{
+                    data: @Html.Raw(dayTotals),
+                    borderColor: forest,
+                    backgroundColor: context => {
+                        const chart = context.chart;
+                        if (!chart.chartArea) return "rgba(196, 137, 43, .12)";
+                        const gradient = chart.ctx.createLinearGradient(0, chart.chartArea.top, 0, chart.chartArea.bottom);
+                        gradient.addColorStop(0, "rgba(196, 137, 43, .24)");
+                        gradient.addColorStop(1, "rgba(196, 137, 43, .015)");
+                        return gradient;
+                    },
+                    fill: true,
+                    tension: .36,
+                    pointRadius: 3,
+                    pointHoverRadius: 6,
+                    pointBackgroundColor: "#FFFDFB",
+                    pointBorderWidth: 2,
+                    pointBorderColor: forest,
+                    borderWidth: 3
+                }]
+            },
+            options: common
+        });
+        new Chart(document.getElementById("month-chart"), {
+            type: "bar",
+            data: {
+                labels: @Html.Raw(months),
+                datasets: [{ data: @Html.Raw(monthTotals), backgroundColor: clay, hoverBackgroundColor: forest, borderRadius: 7, maxBarThickness: 30 }]
+            },
+            options: common
+        });
+        new Chart(document.getElementById("revenue-sparkline"), {
+            type: "line",
+            data: {
+                labels: @Html.Raw(days),
+                datasets: [{
+                    data: @Html.Raw(dayTotals),
+                    borderColor: "#FFFDFB",
+                    backgroundColor: "rgba(255, 253, 251, .16)",
+                    fill: true,
+                    tension: .36,
+                    pointRadius: 0,
+                    pointHoverRadius: 4,
+                    pointBackgroundColor: "#FFFDFB",
+                    borderWidth: 2
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false }, tooltip: { enabled: false } },
+                scales: { x: { display: false }, y: { display: false } }
+            }
+        });
+    </script>
+}

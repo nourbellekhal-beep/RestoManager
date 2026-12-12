@@ -1,0 +1,190 @@
+@using System.Globalization
+@using System.Text.Encodings.Web
+@using System.Text.Json
+@model RestoManager.Models.ViewModels.PosPageViewModel
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "Caisse";
+    var vatPercent = (Model.VatRate * 100m).ToString("0.##", CultureInfo.CurrentCulture);
+    var restore = JsonSerializer.Serialize(
+        Model.Form.Lines.Select(l => new { dishId = l.DishId, quantity = l.Quantity, notes = l.Notes }),
+        new JsonSerializerOptions { Encoder = JavaScriptEncoder.Default });
+}
+
+<div class="page-heading">
+    <div>
+        <h1>Commandes et caisse</h1>
+        <p>Choisissez les plats, puis validez pour envoyer la commande en cuisine et créer la facture.</p>
+    </div>
+    <a class="btn-outline-custom" asp-action="Index">Retour aux commandes</a>
+</div>
+
+@if (!string.IsNullOrWhiteSpace(Model.Error))
+{
+    <div class="alert alert-danger">@Model.Error</div>
+}
+
+<div class="pos-layout">
+    <div>
+        <div class="category-row">
+            <button type="button" class="cat-card active" data-category="all">
+                <strong>Toutes</strong>
+                <span class="amount">@Model.Categories.Sum(c => c.AvailableStock) en stock</span>
+            </button>
+            @foreach (var category in Model.Categories)
+            {
+                <button type="button" class="cat-card" data-category="@category.Id">
+                    <strong>@category.Name</strong>
+                    <span class="amount">@category.AvailableStock en stock</span>
+                </button>
+            }
+        </div>
+
+        <div class="panel">
+            <input id="dish-search" class="form-control mb-3" type="search" placeholder="Rechercher un plat..." />
+            @if (!Model.Dishes.Any())
+            {
+                <p class="text-muted mb-0">Aucun plat n'est enregistré dans la base.</p>
+            }
+            <div class="dish-grid" id="dish-grid">
+                @foreach (var dish in Model.Dishes)
+                {
+                    <article class="dish-card @(dish.CanOrder ? "" : "is-out")"
+                             data-id="@dish.Id"
+                             data-name="@dish.Name"
+                             data-price="@dish.Price.ToString(CultureInfo.InvariantCulture)"
+                             data-stock="@dish.Stock"
+                             data-category="@dish.CategoryId"
+                             data-search="@($"{dish.Name} {dish.Description}".ToLowerInvariant())">
+                        <div class="dish-photo">
+                            <span class="dish-photo-fallback"
+                                  aria-hidden="true">@(!string.IsNullOrWhiteSpace(dish.Name) ? char.ToUpperInvariant(dish.Name.Trim()[0]).ToString() : "R")</span>
+                            @if (dish.Name == "Riz safrané")
+                            {
+                                <img src="/images/plats/riz-safrane.jpg"
+                                     alt="@dish.Name"
+                                     onerror="this.remove()" />
+                            }
+                            else if (!string.IsNullOrWhiteSpace(dish.ImageUrl))
+                            {
+                                <img src="@dish.ImageUrl"
+                                     alt="@dish.Name"
+                                     onerror="this.remove()" />
+                            }
+                        </div>
+                        <h6>@dish.Name</h6>
+                        <p>@(string.IsNullOrWhiteSpace(dish.Description) ? "Plat de la carte." : dish.Description)</p>
+                        <div class="dish-meta">
+                            <strong class="amount">@dish.Price.ToString("N2") DH</strong>
+                            @if (dish.CanOrder)
+                            {
+                                <span class="status status-paid">Stock @dish.Stock</span>
+                            }
+                            else
+                            {
+                                <span class="status status-unpaid">Rupture</span>
+                            }
+                        </div>
+                        <div class="dish-actions">
+                            <div class="qty-box">
+                                <button type="button" class="qty-btn" data-step="-1" @(dish.CanOrder ? "" : "disabled")>−</button>
+                                <input class="qty-input" type="number" min="1" max="@Math.Max(dish.Stock, 1)" value="1" @(dish.CanOrder ? "" : "disabled") />
+                                <button type="button" class="qty-btn" data-step="1" @(dish.CanOrder ? "" : "disabled")>+</button>
+                            </div>
+                            <button type="button" class="btn-primary-custom add-dish" @(dish.CanOrder ? "" : "disabled")>Ajouter</button>
+                        </div>
+                    </article>
+                }
+            </div>
+        </div>
+    </div>
+
+    <form id="pos-form" class="ticket panel" asp-action="Create" method="post"
+          data-vat="@Model.VatRate.ToString(CultureInfo.InvariantCulture)">
+        @Html.AntiForgeryToken()
+        <div id="pos-lines"></div>
+        <script id="pos-restore" type="application/json">@Html.Raw(restore)</script>
+
+        <h5 class="fw-bold">Facture / ticket</h5>
+
+        <label class="form-label">Mode</label>
+        <div class="choice-row mb-3">
+            <label><input type="radio" name="OrderType" value="DineIn" @(Model.Form.OrderType == RestoManager.Models.Enums.OrderType.DineIn ? "checked" : null) /> Sur place</label>
+            <label><input type="radio" name="OrderType" value="Takeaway" @(Model.Form.OrderType == RestoManager.Models.Enums.OrderType.Takeaway ? "checked" : null) /> À emporter</label>
+            <label><input type="radio" name="OrderType" value="Delivery" @(Model.Form.OrderType == RestoManager.Models.Enums.OrderType.Delivery ? "checked" : null) /> Livraison</label>
+        </div>
+
+        <label class="form-label" for="customer">Client</label>
+        <input id="customer" name="CustomerName" class="form-control mb-3" maxlength="100" value="@Model.Form.CustomerName" placeholder="Nom du client" />
+
+        <label class="form-label" for="table">Table</label>
+        <select id="table" name="RestaurantTableId" class="form-select mb-3">
+            <option value="">Choisir une table</option>
+            @foreach (var table in Model.Tables)
+            {
+                if (Model.Form.RestaurantTableId == table.Id)
+                {
+                    <option value="@table.Id" selected>Table @table.Number · @table.Capacity pers. @(table.IsOccupied ? "· occupée" : "· libre")</option>
+                }
+                else
+                {
+                    <option value="@table.Id">Table @table.Number · @table.Capacity pers. @(table.IsOccupied ? "· occupée" : "· libre")</option>
+                }
+            }
+        </select>
+
+        <div class="ticket-lines" id="cart-lines">
+            <p class="text-muted mb-0" id="cart-empty">Aucun article.</p>
+        </div>
+        <button type="button" id="clear-cart" class="btn-outline-custom mt-2">Vider le panier</button>
+
+        <label class="form-label mt-3" for="promo">Remise / code promo</label>
+        <select id="promo" name="PromoCode" class="form-select">
+            <option value="">Aucune remise</option>
+            @foreach (var promo in Model.Promos)
+            {
+                if (Model.Form.PromoCode == promo.Code)
+                {
+                    <option value="@promo.Code" data-percent="@promo.Percent.ToString(CultureInfo.InvariantCulture)" selected>@promo.Code · @promo.Percent.ToString("0.##") %</option>
+                }
+                else
+                {
+                    <option value="@promo.Code" data-percent="@promo.Percent.ToString(CultureInfo.InvariantCulture)">@promo.Code · @promo.Percent.ToString("0.##") %</option>
+                }
+            }
+        </select>
+
+        <dl class="ticket-totals">
+            <div><dt>Sous-total</dt><dd id="sum-sub" class="amount">0,00 DH</dd></div>
+            <div><dt>Remise</dt><dd id="sum-discount" class="amount">0,00 DH</dd></div>
+            <div><dt>TVA @vatPercent %</dt><dd id="sum-tax" class="amount">0,00 DH</dd></div>
+            <div class="total-line"><dt>Total à payer</dt><dd id="sum-total" class="amount">0,00 DH</dd></div>
+        </dl>
+
+        <label class="form-label">Paiement</label>
+        <div class="choice-row mb-2">
+            <label><input type="radio" name="PaymentChoice" value="Cash" @(Model.Form.PaymentChoice == "Cash" ? "checked" : null) /> Espèces</label>
+            <label><input type="radio" name="PaymentChoice" value="Card" @(Model.Form.PaymentChoice == "Card" ? "checked" : null) /> Carte</label>
+            <label><input type="radio" name="PaymentChoice" value="Mixed" @(Model.Form.PaymentChoice == "Mixed" ? "checked" : null) /> Mixte</label>
+            <label><input type="radio" name="PaymentChoice" value="Later" @(Model.Form.PaymentChoice == "Later" || string.IsNullOrEmpty(Model.Form.PaymentChoice) ? "checked" : null) /> Plus tard</label>
+        </div>
+
+        <div id="cash-fields" class="mb-2">
+            <label class="form-label" for="tendered">Montant reçu</label>
+            <input id="tendered" name="Tendered" class="form-control" type="number" min="0" step="0.01" value="@Model.Form.Tendered.ToString(CultureInfo.InvariantCulture)" />
+            <small id="change-label" class="text-muted">Monnaie à rendre : 0,00 DH</small>
+        </div>
+        <div id="mixed-fields" class="mb-2">
+            <label class="form-label" for="cash-part">Part espèces</label>
+            <input id="cash-part" name="CashPart" class="form-control mb-2" type="number" min="0" step="0.01" value="@Model.Form.CashPart.ToString(CultureInfo.InvariantCulture)" />
+            <label class="form-label" for="card-part">Part carte</label>
+            <input id="card-part" name="CardPart" class="form-control" type="number" min="0" step="0.01" value="@Model.Form.CardPart.ToString(CultureInfo.InvariantCulture)" />
+        </div>
+
+        <button class="btn-primary-custom w-100 mt-3" type="submit">Valider et envoyer en cuisine</button>
+    </form>
+</div>
+
+@section Scripts {
+    <script src="~/js/pos.js" asp-append-version="true"></script>
+}

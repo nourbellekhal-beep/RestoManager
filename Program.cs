@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using RestoManager.Data;
 using RestoManager.Models;
 using RestoManager.Services;
+using RestoManager.Options;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -48,6 +49,10 @@ builder.Services.AddScoped<CategoryService>();
 builder.Services.AddScoped<DishService>();
 builder.Services.AddScoped<TableService>();
 builder.Services.AddScoped<AdminService>();
+builder.Services.Configure<RestaurantOptions>(
+    builder.Configuration.GetSection(RestaurantOptions.Section));
+builder.Services.AddScoped<SalesService>();
+builder.Services.AddHostedService<OrderLifecycleService>();
 
 builder.Services.AddControllersWithViews();
 
@@ -56,6 +61,8 @@ var app = builder.Build();
 using (var scope = app.Services.CreateScope())
 {
     await DbInitializer.SeedAsync(scope.ServiceProvider);
+    var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+    await CatalogSeeder.SeedAsync(db);
 }
 
 if (!app.Environment.IsDevelopment())
@@ -86,7 +93,7 @@ app.MapStaticAssets();
 
 app.MapControllerRoute(
         name: "default",
-        pattern: "{controller=Home}/{action=Index}/{id?}")
+        pattern: "{controller=Admin}/{action=Index}/{id?}")
     .WithStaticAssets();
 
 app.Run();

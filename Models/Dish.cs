@@ -29,6 +29,10 @@ public class Dish
     [Display(Name = "Disponible")]
     public bool IsAvailable { get; set; } = true;
 
+    [Display(Name = "Quantité en stock")]
+    [Range(0, int.MaxValue)]
+    public int StockQuantity { get; set; } = 12;
+
     [Required(ErrorMessage = "Une catégorie doit être sélectionnée.")]
     [Range(1, int.MaxValue, ErrorMessage = "Une catégorie doit être sélectionnée.")]
     [Display(Name = "Catégorie")]

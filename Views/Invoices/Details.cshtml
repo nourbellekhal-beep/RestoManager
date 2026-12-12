@@ -1,0 +1,92 @@
+@model RestoManager.Models.ViewModels.InvoiceDetailsViewModel
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = Model.Number;
+    var vatPercent = (Model.TaxRate * 100m).ToString("0.##");
+}
+
+<div class="page-heading no-print">
+    <div>
+        <h1>@Model.Number</h1>
+        <p>@Model.Date.ToString("dd/MM/yyyy à HH:mm") · Commande #@Model.OrderId</p>
+    </div>
+    <div class="d-flex gap-2">
+        <button class="btn-outline-custom" type="button" onclick="window.print()">Imprimer</button>
+        <a class="btn-primary-custom" asp-action="Index">Retour</a>
+    </div>
+</div>
+
+<div class="ticket-print panel invoice-receipt">
+    <div class="d-flex justify-content-between flex-wrap gap-3 mb-3">
+        <div>
+            <h2 class="h4 fw-bold mb-1">RestoManager</h2>
+            <div>@Model.CustomerName</div>
+            <div>@Model.TableName · @Model.OrderType</div>
+            @if (!string.IsNullOrWhiteSpace(Model.PromoCode))
+            {
+                <div>Code promo : @Model.PromoCode</div>
+            }
+        </div>
+        <span class="status @Model.StatusCss">@Model.StatusLabel</span>
+    </div>
+
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Article</th>
+                <th>Qté</th>
+                <th>Prix</th>
+                <th>Sous-total</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var line in Model.Lines)
+            {
+                <tr>
+                    <td>
+                        @line.Name
+                        @if (!string.IsNullOrWhiteSpace(line.Notes))
+                        {
+                            <div class="text-muted small">@line.Notes</div>
+                        }
+                    </td>
+                    <td class="amount">@line.Quantity</td>
+                    <td class="amount">@line.UnitPrice.ToString("N2") DH</td>
+                    <td class="amount">@line.SubTotal.ToString("N2") DH</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+
+    <dl class="ticket-totals">
+        <div><dt>Sous-total</dt><dd class="amount">@Model.SubTotal.ToString("N2") DH</dd></div>
+        <div><dt>Remise</dt><dd class="amount">@Model.Discount.ToString("N2") DH</dd></div>
+        <div><dt>TVA @vatPercent %</dt><dd class="amount">@Model.Tax.ToString("N2") DH</dd></div>
+        <div class="total-line"><dt>Total</dt><dd class="amount">@Model.Total.ToString("N2") DH</dd></div>
+        <div><dt>Déjà payé</dt><dd class="amount">@Model.Paid.ToString("N2") DH</dd></div>
+        <div><dt>Reste</dt><dd class="amount">@Model.Remaining.ToString("N2") DH</dd></div>
+        <div><dt>Mode</dt><dd>@Model.PaymentLabel</dd></div>
+    </dl>
+
+    @if (Model.Payments.Any())
+    {
+        <h6 class="fw-bold">Règlements</h6>
+        <ul class="kitchen-items">
+            @foreach (var payment in Model.Payments)
+            {
+                <li>
+                    <span>@payment.Date.ToString("dd/MM/yyyy HH:mm") · @payment.Method · <span class="amount">@payment.Amount.ToString("N2") DH</span></span>
+                    @if (payment.Change > 0)
+                    {
+                        <small>Monnaie rendue : @payment.Change.ToString("N2") DH</small>
+                    }
+                </li>
+            }
+        </ul>
+    }
+</div>
+
+@if (Model.Remaining > 0)
+{
+    <a class="btn-primary-custom no-print" asp-controller="Payments" asp-action="Index" asp-route-orderId="@Model.OrderId">Encaisser le reste</a>
+}

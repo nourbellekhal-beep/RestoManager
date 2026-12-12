@@ -1,0 +1,97 @@
+@model RestoManager.Models.ViewModels.InvoiceListViewModel
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "Factures";
+}
+
+<div class="page-heading invoice-heading">
+    <div>
+        <p>Chaque facture est créée à partir d'une commande enregistrée.</p>
+    </div>
+</div>
+
+<div class="row g-3 mb-4 invoice-kpis">
+    <div class="col-md-3"><div class="stat-card"><span class="stat-label">Toutes</span><span class="stat-value amount">@Model.AllCount</span></div></div>
+    <div class="col-md-3"><div class="stat-card"><span class="stat-label">En attente</span><span class="stat-value amount">@Model.UnpaidCount</span></div></div>
+    <div class="col-md-3"><div class="stat-card"><span class="stat-label">Partielles</span><span class="stat-value amount">@Model.PartialCount</span></div></div>
+    <div class="col-md-3"><div class="stat-card"><span class="stat-label">Payées</span><span class="stat-value amount">@Model.PaidCount</span></div></div>
+</div>
+
+<div class="panel invoice-list-panel">
+    <form method="get" class="row g-2 align-items-end mb-3">
+        <div class="col-md-4">
+            <label class="form-label">Recherche</label>
+            <input class="form-control" type="search" name="search" value="@Model.Search" placeholder="N° facture, client ou table" />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label">Statut</label>
+            <select class="form-select" name="status">
+                @foreach (var option in new[] { "Toutes", "En attente", "Partielle", "Payée" })
+                {
+                    if (Model.Status == option)
+                    {
+                        <option value="@option" selected>@option</option>
+                    }
+                    else
+                    {
+                        <option value="@option">@option</option>
+                    }
+                }
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label">Du</label>
+            <input class="form-control" type="date" name="from" value="@Model.From?.ToString("yyyy-MM-dd")" />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label">Au</label>
+            <input class="form-control" type="date" name="to" value="@Model.To?.ToString("yyyy-MM-dd")" />
+        </div>
+        <div class="col-md-2">
+            <button class="btn-primary-custom w-100" type="submit">Filtrer</button>
+        </div>
+    </form>
+
+    @if (!Model.Invoices.Any())
+    {
+        <p class="text-muted mb-0">Aucune facture ne correspond à ces critères.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table align-middle">
+                <thead>
+                    <tr>
+                        <th>Facture</th>
+                        <th>Date</th>
+                        <th>Table / client</th>
+                        <th>Articles</th>
+                        <th>Sous-total</th>
+                        <th>Remise</th>
+                        <th>TVA</th>
+                        <th>Total</th>
+                        <th>Paiement</th>
+                        <th>Statut</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var invoice in Model.Invoices)
+                    {
+                        <tr>
+                            <td><a asp-action="Details" asp-route-id="@invoice.Id">@invoice.Number</a></td>
+                            <td>@invoice.Date.ToString("dd/MM/yyyy HH:mm")</td>
+                            <td>@invoice.TableName<br /><span class="text-muted small">@invoice.CustomerName</span></td>
+                            <td class="amount">@invoice.ArticleCount</td>
+                            <td class="amount">@invoice.SubTotal.ToString("N2") DH</td>
+                            <td class="amount">@invoice.Discount.ToString("N2") DH</td>
+                            <td class="amount">@invoice.Tax.ToString("N2") DH</td>
+                            <td class="amount">@invoice.Total.ToString("N2") DH</td>
+                            <td>@invoice.PaymentLabel</td>
+                            <td><span class="status @invoice.StatusCss">@invoice.StatusLabel</span></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
