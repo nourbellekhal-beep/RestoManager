@@ -13,14 +13,15 @@ public class HomeController : Controller
             return RedirectToAction("Login", "Account");
         }
 
-        return User.IsInRole(AppRoles.Administrateur)
-            ? RedirectToAction("Index", "Admin")
-            : RedirectToAction("Index", "Dish");
+        return RedirectToAction("Index", "Admin");
     }
 
     [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
     public IActionResult Error()
     {
-        return View(new ErrorViewModel { RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier });
+        return View(new ErrorViewModel
+        {
+            RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier
+        });
     }
 }

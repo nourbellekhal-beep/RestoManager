@@ -1,0 +1,73 @@
+@model RestoManager.Models.ViewModels.KitchenOrderViewModel
+@{
+    var ready = Model.ReadyAt?.ToString("o");
+}
+<article class="kitchen-card @(Model.IsDelayed ? "is-delayed" : "")">
+    <div class="d-flex justify-content-between align-items-start gap-2">
+        <div>
+            <h5>Commande #@Model.Id</h5>
+            <div class="text-muted small">@Model.TableName · @Model.CustomerName</div>
+            <div class="text-muted small">@Model.OrderDate.ToString("HH:mm")</div>
+        </div>
+        @if (Model.IsDelayed)
+        {
+            <span class="status status-unpaid">Retard</span>
+        }
+    </div>
+
+    <ul class="kitchen-items">
+        @foreach (var item in Model.Items)
+        {
+            <li>
+                <span class="amount">@item.Quantity × @item.Name</span>
+                @if (!string.IsNullOrWhiteSpace(item.Notes))
+                {
+                    <small>@item.Notes</small>
+                }
+            </li>
+        }
+    </ul>
+
+    @if (Model.ReadyAt.HasValue || Model.IsPaused)
+    {
+        <div class="countdown"
+             data-ready="@ready"
+             data-paused="@(Model.IsPaused ? "true" : "false")"
+             data-remaining="@Model.RemainingSeconds">
+            Calcul…
+        </div>
+    }
+
+    <div class="d-flex flex-wrap gap-2">
+        @if (Model.IsPaused || Model.ReadyAt == null)
+        {
+            <form asp-action="Act" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" value="@Model.Id" />
+                <input type="hidden" name="action" value="start" />
+                <button class="btn-primary-custom" type="submit">Démarrer</button>
+            </form>
+        }
+        else
+        {
+            <form asp-action="Act" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" value="@Model.Id" />
+                <input type="hidden" name="action" value="pause" />
+                <button class="btn-outline-custom" type="submit">Pause</button>
+            </form>
+            <form asp-action="Act" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" value="@Model.Id" />
+                <input type="hidden" name="action" value="delay" />
+                <button class="btn-outline-custom" type="submit">Signaler un retard</button>
+            </form>
+            <form asp-action="Act" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" value="@Model.Id" />
+                <input type="hidden" name="action" value="ready" />
+                <button class="btn-primary-custom" type="submit">Marquer prêt</button>
+            </form>
+        }
+    </div>
+</article>

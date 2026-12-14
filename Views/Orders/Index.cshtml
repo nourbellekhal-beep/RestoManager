@@ -1,0 +1,312 @@
+
+@model RestoManager.Models.ViewModels.OrdersPageViewModel
+
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "Commandes";
+
+    var selectedTable = Model.Tables
+        .FirstOrDefault(t => t.Id == Model.SelectedTableId);
+    var occupancyPercent = Model.TotalTables > 0
+        ? (int)Math.Round(Model.OccupiedTables * 100.0 / Model.TotalTables)
+        : 0;
+}
+
+<div class="page-heading orders-page-heading">
+    <div>
+        <p>Suivez les tables et les commandes de votre restaurant.</p>
+    </div>
+
+    <div class="d-flex flex-wrap gap-2">
+        <a asp-controller="RestaurantTable"
+           asp-action="Index"
+           class="btn-outline-custom">
+            <i class="bi bi-grid-3x3-gap" aria-hidden="true"></i>
+            Plan des tables
+        </a>
+        <a asp-controller="Orders"
+           asp-action="Create"
+           class="btn-primary-custom">
+            <i class="bi bi-plus-lg" aria-hidden="true"></i>
+            Nouvelle commande
+        </a>
+    </div>
+</div>
+
+<!-- INDICATEURS -->
+<div class="row g-3 mb-4 orders-kpis">
+
+    <div class="col-md-3">
+        <div class="stat-card orders-kpi">
+            <span class="orders-kpi-icon" aria-hidden="true"><i class="bi bi-grid-3x3-gap"></i></span>
+            <div class="orders-kpi-copy">
+                <span class="stat-label">Tables occupées</span>
+                <span class="stat-value">@Model.OccupiedTables / @Model.TotalTables</span>
+                <span class="orders-kpi-note">Occupation @occupancyPercent%</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="stat-card orders-kpi">
+            <span class="orders-kpi-icon" aria-hidden="true"><i class="bi bi-receipt"></i></span>
+            <div class="orders-kpi-copy">
+                <span class="stat-label">Commandes actives</span>
+                <span class="stat-value">@Model.ActiveOrders</span>
+                <span class="orders-kpi-note">@Model.ActiveOrders en cours</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="stat-card orders-kpi">
+            <span class="orders-kpi-icon" aria-hidden="true"><i class="bi bi-credit-card"></i></span>
+            <div class="orders-kpi-copy">
+                <span class="stat-label">Commandes non payées</span>
+                <span class="stat-value">@Model.UnpaidCount</span>
+                <span class="orders-kpi-note">@(Model.UnpaidCount == 0 ? "Aucune dette" : "Règlements à suivre")</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="stat-card orders-kpi">
+            <span class="orders-kpi-icon" aria-hidden="true"><i class="bi bi-cash-stack"></i></span>
+            <div class="orders-kpi-copy">
+                <span class="stat-label">Montant des commandes</span>
+                <span class="stat-value amount">@Model.TotalAmount.ToString("N2") DH</span>
+                <span class="orders-kpi-note">Montant cumulé</span>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<div class="orders-workspace">
+
+<!-- FILTRES ET RECHERCHE -->
+<section class="panel orders-list-panel">
+
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+
+        <h5 class="fw-bold mb-0">
+            @if (selectedTable != null)
+            {
+                <text>Commandes de @selectedTable.TableName</text>
+            }
+            else
+            {
+                <text>Liste des commandes</text>
+            }
+        </h5>
+
+        <form asp-action="Index" method="get"
+              class="d-flex gap-2">
+
+            <input type="hidden"
+                   name="tableId"
+                   value="@Model.SelectedTableId" />
+
+            <input type="hidden"
+                   name="filter"
+                   value="@Model.Filter" />
+
+            <input type="search"
+                   name="search"
+                   value="@Model.Search"
+                   class="form-control"
+                   placeholder="Table, client ou N° commande..." />
+
+            <button class="btn-primary-custom" type="submit">
+                Rechercher
+            </button>
+
+        </form>
+
+    </div>
+
+    <div class="filter-tabs mb-4">
+
+        <a asp-action="Index"
+           asp-route-tableId="@Model.SelectedTableId"
+           asp-route-filter="Toutes"
+           asp-route-search="@Model.Search"
+           class="filter-tab @(Model.Filter == "Toutes" ? "active" : "")">
+            Toutes (@Model.AllCount)
+        </a>
+
+        <a asp-action="Index"
+           asp-route-tableId="@Model.SelectedTableId"
+           asp-route-filter="En cours"
+           asp-route-search="@Model.Search"
+           class="filter-tab @(Model.Filter == "En cours" ? "active" : "")">
+            En cours (@Model.InProgressCount)
+        </a>
+
+        <a asp-action="Index"
+           asp-route-tableId="@Model.SelectedTableId"
+           asp-route-filter="Prêtes"
+           asp-route-search="@Model.Search"
+           class="filter-tab @(Model.Filter == "Prêtes" ? "active" : "")">
+            Prêtes (@Model.ReadyCount)
+        </a>
+
+        <a asp-action="Index"
+           asp-route-tableId="@Model.SelectedTableId"
+           asp-route-filter="Non payées"
+           asp-route-search="@Model.Search"
+           class="filter-tab @(Model.Filter == "Non payées" ? "active" : "")">
+            Non payées (@Model.UnpaidCount)
+        </a>
+
+        <a asp-action="Index"
+           asp-route-tableId="@Model.SelectedTableId"
+           asp-route-filter="Payées"
+           asp-route-search="@Model.Search"
+           class="filter-tab @(Model.Filter == "Payées" ? "active" : "")">
+            Payées (@Model.PaidCount)
+        </a>
+
+    </div>
+
+    <!-- COMMANDES -->
+    @if (!Model.Orders.Any())
+    {
+        <div class="text-center py-5">
+            <h6 class="fw-bold">Aucune commande trouvée</h6>
+            <p class="text-muted mb-0">
+                Aucune commande ne correspond à votre recherche ou à ce filtre.
+            </p>
+        </div>
+    }
+    else
+    {
+        @foreach (var order in Model.Orders)
+        {
+            <div class="order-card">
+
+                <div class="order-card-header">
+
+                    <div>
+                        <h5>
+                            Commande #@order.Id
+                            <span class="text-muted fw-normal">
+                                · @order.TableName
+                            </span>
+                        </h5>
+
+                        <div class="text-muted small">
+                            @order.OrderDate.ToString("dd/MM/yyyy à HH:mm")
+                            · @order.CustomerName
+                        </div>
+                    </div>
+
+                    <div class="d-flex gap-2 align-items-center">
+
+                        @if (order.Status == "Ready")
+                        {
+                            <span class="status status-ready">Prête</span>
+                        }
+                        else if (order.Status == "Served")
+                        {
+                            <span class="status status-served">Terminée</span>
+                        }
+                        else if (order.Status == "Cancelled")
+                        {
+                            <span class="status status-cancelled">Annulée</span>
+                        }
+                        else
+                        {
+                            <span class="status status-progress">En préparation</span>
+                        }
+
+                        @if (order.IsPaid)
+                        {
+                            <span class="status status-paid">Payée</span>
+                        }
+                        else
+                        {
+                            <span class="status status-unpaid">Non payée</span>
+                        }
+
+                    </div>
+
+                </div>
+
+                <div class="order-items">
+
+                    @foreach (var item in order.Items)
+                    {
+                        <div class="order-item">
+                            <span>
+                                @item.Quantity × @item.DishName
+                            </span>
+
+                            <span>
+                                @((item.SubTotal).ToString("N2")) DH
+                            </span>
+                        </div>
+                    }
+
+                </div>
+
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+
+                    <div>
+                        <span class="text-muted small">Total de la commande</span>
+                        <div class="order-total">
+                            @order.Total.ToString("N2") DH
+                        </div>
+                    </div>
+
+                    <div class="d-flex flex-wrap gap-2">
+
+                        @if (order.Status == "New" ||
+                             order.Status == "Preparing")
+                        {
+                            <form asp-action="UpdateStatus" method="post">
+                                @Html.AntiForgeryToken()
+
+                                <input type="hidden" name="id" value="@order.Id" />
+                                <input type="hidden" name="status" value="Ready" />
+
+                                <button class="btn-outline-custom" type="submit">
+                                    Passer à Prêt
+                                </button>
+                            </form>
+                        }
+
+                        @if (order.Status == "Ready")
+                        {
+                            <form asp-action="UpdateStatus" method="post">
+                                @Html.AntiForgeryToken()
+
+                                <input type="hidden" name="id" value="@order.Id" />
+                                <input type="hidden" name="status" value="Served" />
+
+                                <button class="btn-outline-custom" type="submit">
+                                    Terminer
+                                </button>
+                            </form>
+                        }
+
+                        @if (order.InvoiceId.HasValue)
+                        {
+                            <a class="btn-outline-custom" asp-controller="Invoices" asp-action="Details" asp-route-id="@order.InvoiceId">Facture</a>
+                        }
+
+                        @if (!order.IsPaid && order.Status != "Cancelled")
+                        {
+                            <a class="btn-primary-custom" asp-controller="Payments" asp-action="Index" asp-route-orderId="@order.Id">Encaisser</a>
+                        }
+
+                    </div>
+
+                </div>
+
+            </div>
+        }
+    }
+
+</section>
+</div>

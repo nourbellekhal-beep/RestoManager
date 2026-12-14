@@ -14,6 +14,11 @@ public class ApplicationDbContext : IdentityDbContext<User>
     public DbSet<Category> Categories { get; set; } = null!;
     public DbSet<Dish> Dishes { get; set; } = null!;
     public DbSet<RestaurantTable> RestaurantTables { get; set; } = null!;
+    public DbSet<Order> Orders { get; set; } = null!;
+    public DbSet<OrderDetail> OrderDetails { get; set; } = null!;
+    public DbSet<Invoice> Invoices { get; set; } = null!;
+    public DbSet<Payment> Payments { get; set; } = null!;
+    public DbSet<PromoCode> PromoCodes { get; set; } = null!;
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -40,6 +45,7 @@ public class ApplicationDbContext : IdentityDbContext<User>
             entity.Property(d => d.Price).HasColumnType("decimal(10,2)").IsRequired();
             entity.Property(d => d.ImageUrl).HasMaxLength(500);
             entity.Property(d => d.IsAvailable).HasDefaultValue(true);
+            entity.Property(d => d.StockQuantity).HasDefaultValue(12);
 
             entity.HasOne(d => d.Category)
                 .WithMany(c => c.Dishes)
@@ -54,6 +60,70 @@ public class ApplicationDbContext : IdentityDbContext<User>
                 .HasConversion<string>()
                 .HasMaxLength(20)
                 .IsRequired();
+        });
+
+        builder.Entity<Order>(entity =>
+        {
+            entity.Property(o => o.Total).HasPrecision(18, 2);
+            entity.Property(o => o.Discount).HasPrecision(18, 2);
+            entity.Property(o => o.TaxRate).HasPrecision(18, 4);
+            entity.Property(o => o.TaxAmount).HasPrecision(18, 2);
+            entity.Property(o => o.UpdatedAt).HasDefaultValueSql("GETDATE()");
+
+            entity.HasOne(o => o.User)
+                .WithMany()
+                .HasForeignKey(o => o.UserId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(o => o.Table)
+                .WithMany()
+                .HasForeignKey(o => o.RestaurantTableId)
+                .IsRequired(false)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<OrderDetail>(entity =>
+        {
+            entity.Property(d => d.UnitPrice).HasPrecision(18, 2);
+            entity.HasOne(d => d.Order)
+                .WithMany(o => o.Details)
+                .HasForeignKey(d => d.OrderId)
+                .OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(d => d.Dish)
+                .WithMany()
+                .HasForeignKey(d => d.DishId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<Invoice>(entity =>
+        {
+            entity.Property(i => i.TotalAmount).HasPrecision(18, 2);
+            entity.Property(i => i.Discount).HasPrecision(18, 2);
+            entity.Property(i => i.FinalAmount).HasPrecision(18, 2);
+            entity.Property(i => i.TaxRate).HasPrecision(18, 4);
+            entity.Property(i => i.TaxAmount).HasPrecision(18, 2);
+            entity.HasIndex(i => i.OrderId).IsUnique();
+            entity.HasIndex(i => i.InvoiceNumber).IsUnique();
+            entity.HasOne(i => i.Order)
+                .WithOne(o => o.Invoice)
+                .HasForeignKey<Invoice>(i => i.OrderId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<Payment>(entity =>
+        {
+            entity.Property(p => p.Amount).HasPrecision(18, 2);
+            entity.Property(p => p.TenderedAmount).HasPrecision(18, 2);
+            entity.HasOne(p => p.Invoice)
+                .WithMany(i => i.Payments)
+                .HasForeignKey(p => p.InvoiceId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<PromoCode>(entity =>
+        {
+            entity.Property(p => p.Percent).HasPrecision(5, 2);
+            entity.HasIndex(p => p.Code).IsUnique();
         });
     }
 }

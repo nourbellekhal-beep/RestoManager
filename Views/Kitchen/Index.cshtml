@@ -1,0 +1,76 @@
+@model RestoManager.Models.ViewModels.KitchenBoardViewModel
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "Cuisine";
+}
+
+<div class="page-heading">
+    <div>
+        <p>
+            Une commande en préparation passe automatiquement à « Prête à servir »
+            après <span class="amount">@Model.AutoReadySeconds</span> secondes.
+            Un retard ajoute <span class="amount">@Model.DelayMinutes</span> minutes.
+        </p>
+    </div>
+    <a class="btn-outline-custom" asp-controller="Orders" asp-action="Create">Nouvelle commande</a>
+</div>
+
+<div class="kitchen-board kitchen-board-kds">
+    <section class="panel kitchen-col kitchen-col-new">
+        <h5>À préparer <span class="amount">@Model.ToPrepare.Count</span></h5>
+        @if (!Model.ToPrepare.Any())
+        {
+            <p class="text-muted">Aucune commande en attente de démarrage.</p>
+        }
+        @foreach (var order in Model.ToPrepare)
+        {
+            <partial name="_Card" model="order" />
+        }
+    </section>
+
+    <section class="panel kitchen-col kitchen-col-preparing">
+        <h5>En préparation <span class="amount">@Model.Preparing.Count</span></h5>
+        @if (!Model.Preparing.Any())
+        {
+            <p class="text-muted">Aucune commande en cuisine.</p>
+        }
+        @foreach (var order in Model.Preparing)
+        {
+            <partial name="_Card" model="order" />
+        }
+    </section>
+
+    <section class="panel kitchen-col kitchen-col-ready">
+        <h5>Prêtes <span class="amount">@Model.Ready.Count</span></h5>
+        @if (!Model.Ready.Any())
+        {
+            <p class="text-muted">Aucune commande prête.</p>
+        }
+        @foreach (var order in Model.Ready)
+        {
+            <article class="kitchen-card kitchen-card-ready">
+                <h5>Commande #@order.Id</h5>
+                <div class="text-muted small">@order.TableName · @order.CustomerName</div>
+                <div class="text-muted small">@order.OrderDate.ToString("HH:mm")</div>
+                <ul class="kitchen-items">
+                    @foreach (var item in order.Items)
+                    {
+                        <li>
+                            <span class="amount">@item.Quantity × @item.Name</span>
+                            @if (!string.IsNullOrWhiteSpace(item.Notes))
+                            {
+                                <small>@item.Notes</small>
+                            }
+                        </li>
+                    }
+                </ul>
+                <form asp-action="Act" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" value="@order.Id" />
+                    <input type="hidden" name="action" value="served" />
+                    <button class="btn-primary-custom" type="submit">Marquer servi</button>
+                </form>
+            </article>
+        }
+    </section>
+</div>
