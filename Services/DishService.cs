@@ -106,9 +106,14 @@ public class DishService
 
             dish.ImageUrl = savedUrl;
         }
-        else if (!string.IsNullOrWhiteSpace(dish.ImageUrl))
+        else
         {
-            dish.ImageUrl = dish.ImageUrl.Trim();
+            dish.ImageUrl = dish.ImageUrl?.Trim();
+            var imageError = ValidateLocalImageUrl(dish.ImageUrl, webRootPath);
+            if (imageError is not null)
+            {
+                return (false, imageError);
+            }
         }
 
         dish.Name = dish.Name.Trim();
@@ -144,12 +149,21 @@ public class DishService
                 return (false, imgError);
             }
 
-            DeleteLocalImageIfOwned(existing.ImageUrl, webRootPath);
             existing.ImageUrl = savedUrl;
         }
-        else if (!string.IsNullOrWhiteSpace(dish.ImageUrl))
+        else
         {
-            existing.ImageUrl = dish.ImageUrl.Trim();
+            var imageUrl = dish.ImageUrl?.Trim();
+            var imageError = ValidateLocalImageUrl(imageUrl, webRootPath);
+            if (imageError is not null)
+            {
+                return (false, imageError);
+            }
+
+            if (!string.IsNullOrWhiteSpace(imageUrl))
+            {
+                existing.ImageUrl = imageUrl;
+            }
         }
 
         existing.Name = dish.Name.Trim();
@@ -201,6 +215,37 @@ public class DishService
         return null;
     }
 
+    private static string? ValidateLocalImageUrl(string? imageUrl, string webRootPath)
+    {
+        if (string.IsNullOrWhiteSpace(imageUrl))
+        {
+            return null;
+        }
+
+        if (!imageUrl.StartsWith("/images/", StringComparison.OrdinalIgnoreCase) ||
+            imageUrl.Contains('\\') ||
+            imageUrl.Contains('?') ||
+            imageUrl.Contains('#'))
+        {
+            return "L'image doit être un fichier local du projet ou être téléversée.";
+        }
+
+        var imagesRoot = Path.GetFullPath(Path.Combine(webRootPath, "images"));
+        var imagePath = Path.GetFullPath(Path.Combine(
+            webRootPath,
+            imageUrl.TrimStart('/').Replace('/', Path.DirectorySeparatorChar)));
+        var relativePath = Path.GetRelativePath(imagesRoot, imagePath);
+        if (relativePath == ".." ||
+            relativePath.StartsWith($"..{Path.DirectorySeparatorChar}", StringComparison.Ordinal) ||
+            Path.IsPathRooted(relativePath) ||
+            !File.Exists(imagePath))
+        {
+            return "Le fichier image local est introuvable dans /images/.";
+        }
+
+        return null;
+    }
+
     private static async Task<(string? ImageUrl, string? ErrorMessage)> SaveImageAsync(IFormFile file, string webRootPath)
     {
         if (file.Length > MaxImageSizeBytes)
@@ -224,20 +269,5 @@ public class DishService
         await file.CopyToAsync(stream);
 
         return ($"/images/dishes/{fileName}", null);
-    }
-
-    private static void DeleteLocalImageIfOwned(string? imageUrl, string webRootPath)
-    {
-        if (string.IsNullOrWhiteSpace(imageUrl) || !imageUrl.StartsWith("/images/dishes/", StringComparison.OrdinalIgnoreCase))
-        {
-            return;
-        }
-
-        var fileName = Path.GetFileName(imageUrl);
-        var fullPath = Path.Combine(webRootPath, "images", "dishes", fileName);
-        if (File.Exists(fullPath))
-        {
-            File.Delete(fullPath);
-        }
     }
 }
