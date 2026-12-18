@@ -63,6 +63,8 @@ public static class CatalogSeeder
             await db.SaveChangesAsync();
         }
 
+        await SeedFeaturedDishesAsync(db);
+
         var localMenuImages = Menu()
             .Select(dish => dish.Image)
             .Where(image => image.StartsWith("/images/dishes/photo-", StringComparison.OrdinalIgnoreCase))
@@ -101,6 +103,68 @@ public static class CatalogSeeder
                 new PromoCode { Code = "MIDI", Percent = 15m, IsActive = true });
             await db.SaveChangesAsync();
         }
+    }
+
+    private static async Task SeedFeaturedDishesAsync(ApplicationDbContext db)
+    {
+        var featuredDishes = FeaturedDishes().ToList();
+        var featuredNames = featuredDishes.Select(dish => dish.Name).ToArray();
+        var existingNames = await db.Dishes
+            .AsNoTracking()
+            .Where(dish => featuredNames.Contains(dish.Name))
+            .Select(dish => dish.Name)
+            .ToListAsync();
+        var missingDishes = featuredDishes
+            .Where(dish => !existingNames.Contains(dish.Name, StringComparer.OrdinalIgnoreCase))
+            .ToList();
+
+        if (missingDishes.Count == 0)
+        {
+            return;
+        }
+
+        var categories = await db.Categories.ToListAsync();
+        var categoriesByName = new Dictionary<string, Category>(StringComparer.OrdinalIgnoreCase);
+        foreach (var categoryName in missingDishes.Select(dish => dish.Category).Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            var category = categories.FirstOrDefault(existing =>
+                string.Equals(existing.Name, categoryName, StringComparison.OrdinalIgnoreCase));
+            if (category is null)
+            {
+                category = new Category { Name = categoryName };
+                db.Categories.Add(category);
+                categories.Add(category);
+            }
+
+            categoriesByName[categoryName] = category;
+        }
+
+        await db.SaveChangesAsync();
+
+        foreach (var dish in missingDishes)
+        {
+            db.Dishes.Add(new Dish
+            {
+                Name = dish.Name,
+                Description = dish.Description,
+                Price = dish.Price,
+                StockQuantity = 12,
+                IsAvailable = true,
+                ImageUrl = dish.Image,
+                CategoryId = categoriesByName[dish.Category].Id
+            });
+        }
+
+        await db.SaveChangesAsync();
+    }
+
+    private static IEnumerable<(string Category, string Name, string Description, decimal Price, string Image)> FeaturedDishes()
+    {
+        yield return ("plats marocaines", "Couscous royal au poulet et aux pruneaux", "Savourez un couscous royal riche en saveurs avec du poulet et des pruneaux.", 80m, "/images/dishes/9503f4a8dbdd49d5982eb0d9f39c8534.jpeg");
+        yield return ("Petit-déjeuner", "pancakes", "Petite crêpe épaisse et moelleuse, cuite à la poêle.", 30m, "/images/dishes/ab41dd336ab84e3983dab9a5d6c7cb2f.jpg");
+        yield return ("Petit-déjeuner", "Petit Déjeuner Continental", "Avec boisson chaude, viennoiserie, pain complet et jus.", 53m, "/images/dishes/8244b8c7a57b44fd92738eb6800c6edd.jpg");
+        yield return ("Petit-déjeuner", "petit-déjeuner marocain Crêpes et pains", "Msemen, baghrir et pains marocains servis avec du miel.", 61m, "/images/dishes/e5792c05c3a64c3e8f5c0436df1ffa97.jpg");
+        yield return ("Pizzas", "Pizza Margherita", "Pâte à pizza, sauce tomate et mozzarella.", 72m, "/images/dishes/5e1d81091fe441c8a41db8b8de9edeab.jpg");
     }
 
     private static IEnumerable<(string Category, string Name, string Description, decimal Price, int Stock, string Image)> Menu()
