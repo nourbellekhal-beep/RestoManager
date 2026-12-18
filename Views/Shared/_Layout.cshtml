@@ -1,4 +1,7 @@
 ﻿@using RestoManager.Models
+@using RestoManager.Options
+@using Microsoft.Extensions.Options
+@inject IOptions<RestaurantOptions> RestaurantOptions
 @{
     var controller = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
     var isAuthenticated = User.Identity?.IsAuthenticated ?? false;
@@ -8,6 +11,7 @@
                    ?? (isAdmin ? AppRoles.Administrateur : User.IsInRole(AppRoles.Serveur) ? AppRoles.Serveur : AppRoles.Cuisinier);
     var initials = string.Join("", fullName.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(s => char.ToUpperInvariant(s[0])));
     if (string.IsNullOrEmpty(initials)) { initials = "RM"; }
+    var liveRefreshEnabled = ViewData["LiveRefresh"] is true;
 }
 <!DOCTYPE html>
 <html lang="fr">
@@ -28,7 +32,7 @@
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true"/>
     <link rel="stylesheet" href="~/RestoManager.styles.css" asp-append-version="true"/>
 </head>
-<body>
+<body data-live="@(liveRefreshEnabled ? "1" : "0")" data-live-seconds="@RestaurantOptions.Value.LiveRefreshSeconds">
 @if (isAuthenticated)
 {
     <div class="rm-shell">

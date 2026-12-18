@@ -18,6 +18,7 @@ public class RestaurantTableController : Controller
     [HttpGet]
     public async Task<IActionResult> Index(string? search, TableStatus? status)
     {
+        ViewData["LiveRefresh"] = true;
         var tables = await _tableService.GetTablesAsync(search, status);
         var (total, available, occupied, reserved) = await _tableService.GetCountsAsync();
 
