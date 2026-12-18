@@ -283,7 +283,8 @@ public class OrdersController : Controller
                 Id = t.Id,
                 Number = t.TableNumber,
                 Capacity = t.Capacity,
-                IsOccupied = occupied.Contains(t.Id)
+                IsOccupied = occupied.Contains(t.Id),
+                IsReserved = t.Status == TableStatus.Reserved
             }).ToList(),
             Promos = promos.Select(p => new PosPromoViewModel
             {

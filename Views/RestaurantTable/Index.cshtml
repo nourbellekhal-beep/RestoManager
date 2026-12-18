@@ -190,11 +190,12 @@
                         </div>
                         <div class="mb-2">
                             <label for="modalTableStatus" class="form-label small fw-semibold">Statut</label>
-                            <select id="modalTableStatus" name="Status" class="form-select">
+                            <select id="modalTableStatus" class="form-select">
                                 <option value="Available">Available (Vert — Disponible)</option>
-                                <option value="Occupied">Occupied (Rouge — Occupée)</option>
                                 <option value="Reserved">Reserved (Orange — Réservée)</option>
                             </select>
+                            <input type="hidden" id="modalTableStatusValue" name="Status" value="Available" />
+                            <div id="modalOccupiedStatusNotice" class="form-text text-muted d-none">L’occupation est déterminée par une commande active.</div>
                         </div>
                     </div>
                     <div class="modal-footer border-0 justify-content-between">
@@ -255,7 +256,15 @@
                 idInput.value = id;
                 document.getElementById('modalTableNumber').value = number;
                 document.getElementById('modalTableCapacity').value = capacity;
-                document.getElementById('modalTableStatus').value = status;
+                const statusSelect = document.getElementById('modalTableStatus');
+                const statusValue = document.getElementById('modalTableStatusValue');
+                const occupiedNotice = document.getElementById('modalOccupiedStatusNotice');
+                const isOccupied = status === 'Occupied';
+                statusSelect.value = status === 'Reserved' ? 'Reserved' : 'Available';
+                statusSelect.disabled = isOccupied;
+                statusValue.value = isOccupied ? 'Occupied' : statusSelect.value;
+                occupiedNotice.classList.toggle('d-none', !isOccupied);
+                statusSelect.onchange = () => statusValue.value = statusSelect.value;
 
                 const deleteForm = document.getElementById('modalDeleteForm');
                 const deleteBtn = document.getElementById('modalDeleteBtn');

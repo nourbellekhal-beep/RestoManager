@@ -60,9 +60,16 @@ public class SalesService
 
         if (form.RestaurantTableId is int tableId)
         {
-            var tableExists = await _db.RestaurantTables.AnyAsync(t => t.Id == tableId);
-            if (!tableExists)
+            var table = await _db.RestaurantTables
+                .AsNoTracking()
+                .Where(t => t.Id == tableId)
+                .Select(t => new { t.TableNumber, t.Status })
+                .FirstOrDefaultAsync();
+            if (table is null)
                 return SaleResult.Fail("La table sélectionnée n'existe pas.");
+
+            if (form.OrderType == OrderType.DineIn && table.Status == TableStatus.Reserved)
+                return SaleResult.Fail($"La table n°{table.TableNumber} est réservée. Annulez la réservation ou choisissez une autre table.");
         }
 
         var user = await _db.Users.OrderBy(u => u.Id).FirstOrDefaultAsync();

@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using RestoManager.Data;
 using RestoManager.Models;
+using RestoManager.Models.Enums;
 
 namespace RestoManager.Services;
 
@@ -34,31 +35,49 @@ public class TableService
             }
         }
 
-        if (status.HasValue)
-        {
-            query = query.Where(t => t.Status == status.Value);
-        }
-
-        return await query
+        var tables = await query
             .OrderBy(t => t.TableNumber)
             .ToListAsync();
+
+        if (tables.Count == 0)
+        {
+            return tables;
+        }
+
+        var occupiedTableIds = await GetOccupiedTableIdsAsync(tables.Select(t => t.Id).ToArray());
+        foreach (var table in tables)
+        {
+            table.Status = ResolveStatus(table.Status, occupiedTableIds.Contains(table.Id));
+        }
+
+        return status.HasValue
+            ? tables.Where(t => t.Status == status.Value).ToList()
+            : tables;
     }
 
     public async Task<(int Total, int Available, int Occupied, int Reserved)> GetCountsAsync()
     {
-        var total = await _context.RestaurantTables.CountAsync();
-        var available = await _context.RestaurantTables.CountAsync(t => t.Status == TableStatus.Available);
-        var occupied = await _context.RestaurantTables.CountAsync(t => t.Status == TableStatus.Occupied);
-        var reserved = await _context.RestaurantTables.CountAsync(t => t.Status == TableStatus.Reserved);
+        var tables = await GetTablesAsync();
+        var total = tables.Count;
+        var available = tables.Count(t => t.Status == TableStatus.Available);
+        var occupied = tables.Count(t => t.Status == TableStatus.Occupied);
+        var reserved = tables.Count(t => t.Status == TableStatus.Reserved);
 
         return (total, available, occupied, reserved);
     }
 
     public async Task<RestaurantTable?> GetByIdAsync(int id)
     {
-        return await _context.RestaurantTables
+        var table = await _context.RestaurantTables
             .AsNoTracking()
             .FirstOrDefaultAsync(t => t.Id == id);
+
+        if (table is not null)
+        {
+            table.Status = ResolveStatus(table.Status, await HasActiveOrdersAsync(id));
+        }
+
+        return table;
     }
 
     public async Task<(bool Succeeded, string? ErrorMessage)> CreateAsync(RestaurantTable table)
@@ -71,6 +90,11 @@ public class TableService
         if (table.Capacity < 1 || table.Capacity > 50)
         {
             return (false, "La capacité doit être comprise entre 1 et 50 personnes.");
+        }
+
+        if (!Enum.IsDefined(typeof(TableStatus), table.Status) || table.Status == TableStatus.Occupied)
+        {
+            return (false, "Le statut occupé est calculé automatiquement à partir des commandes actives.");
         }
 
         var exists = await _context.RestaurantTables
@@ -112,9 +136,19 @@ public class TableService
             return (false, $"Une autre table porte déjà le numéro {table.TableNumber}.");
         }
 
+        var hasActiveOrders = await HasActiveOrdersAsync(existing.Id);
+        if (!Enum.IsDefined(typeof(TableStatus), table.Status)
+            || (!hasActiveOrders && table.Status == TableStatus.Occupied))
+        {
+            return (false, "Le statut occupé est calculé automatiquement à partir des commandes actives.");
+        }
+
         existing.TableNumber = table.TableNumber;
         existing.Capacity = table.Capacity;
-        existing.Status = table.Status;
+        if (!hasActiveOrders)
+        {
+            existing.Status = table.Status;
+        }
 
         await _context.SaveChangesAsync();
         return (true, null);
@@ -128,10 +162,14 @@ public class TableService
             return (false, "Table introuvable.");
         }
 
-        if (table.Status != TableStatus.Available)
+        if (await HasActiveOrdersAsync(table.Id))
         {
-            var stateLabel = table.Status == TableStatus.Occupied ? "occupée" : "réservée";
-            return (false, $"Impossible de supprimer la table n°{table.TableNumber} car elle est actuellement {stateLabel}.");
+            return (false, $"Impossible de supprimer la table n°{table.TableNumber} car elle est actuellement occupée par une commande active.");
+        }
+
+        if (table.Status == TableStatus.Reserved)
+        {
+            return (false, $"Impossible de supprimer la table n°{table.TableNumber} car elle est actuellement réservée.");
         }
 
         try
@@ -144,5 +182,42 @@ public class TableService
         {
             return (false, $"Impossible de supprimer la table n°{table.TableNumber} car elle est liée à des commandes ou réservations existantes.");
         }
+    }
+
+    private async Task<HashSet<int>> GetOccupiedTableIdsAsync(IReadOnlyCollection<int> tableIds)
+    {
+        return (await _context.Orders
+            .AsNoTracking()
+            .Where(o => o.RestaurantTableId.HasValue
+                && tableIds.Contains(o.RestaurantTableId.Value)
+                && (o.Status == OrderStatus.New
+                    || o.Status == OrderStatus.Preparing
+                    || o.Status == OrderStatus.Ready))
+            .Select(o => o.RestaurantTableId!.Value)
+            .Distinct()
+            .ToListAsync())
+            .ToHashSet();
+    }
+
+    private Task<bool> HasActiveOrdersAsync(int tableId)
+    {
+        return _context.Orders
+            .AsNoTracking()
+            .AnyAsync(o => o.RestaurantTableId == tableId
+                && (o.Status == OrderStatus.New
+                    || o.Status == OrderStatus.Preparing
+                    || o.Status == OrderStatus.Ready));
+    }
+
+    private static TableStatus ResolveStatus(TableStatus savedStatus, bool hasActiveOrders)
+    {
+        if (hasActiveOrders)
+        {
+            return TableStatus.Occupied;
+        }
+
+        return savedStatus == TableStatus.Reserved
+            ? TableStatus.Reserved
+            : TableStatus.Available;
     }
 }

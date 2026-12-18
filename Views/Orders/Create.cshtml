@@ -124,11 +124,11 @@
             {
                 if (Model.Form.RestaurantTableId == table.Id)
                 {
-                    <option value="@table.Id" selected>Table @table.Number · @table.Capacity pers. @(table.IsOccupied ? "· occupée" : "· libre")</option>
+                    <option value="@table.Id" selected>Table @table.Number · @table.Capacity pers. · @(table.IsReserved ? "réservée" : table.IsOccupied ? "occupée" : "libre")</option>
                 }
                 else
                 {
-                    <option value="@table.Id">Table @table.Number · @table.Capacity pers. @(table.IsOccupied ? "· occupée" : "· libre")</option>
+                    <option value="@table.Id">Table @table.Number · @table.Capacity pers. · @(table.IsReserved ? "réservée" : table.IsOccupied ? "occupée" : "libre")</option>
                 }
             }
         </select>

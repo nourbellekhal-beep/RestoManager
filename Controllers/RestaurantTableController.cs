@@ -63,7 +63,7 @@ public class RestaurantTableController : Controller
         var (succeeded, errorMessage) = await _tableService.CreateAsync(table);
         if (!succeeded)
         {
-            ModelState.AddModelError(nameof(RestaurantTable.TableNumber), errorMessage ?? "Impossible d'ajouter la table.");
+            ModelState.AddModelError(string.Empty, errorMessage ?? "Impossible d'ajouter la table.");
             return View(table);
         }
 
@@ -102,7 +102,7 @@ public class RestaurantTableController : Controller
         var (succeeded, errorMessage) = await _tableService.UpdateAsync(table);
         if (!succeeded)
         {
-            ModelState.AddModelError(nameof(RestaurantTable.TableNumber), errorMessage ?? "Impossible de modifier la table.");
+            ModelState.AddModelError(string.Empty, errorMessage ?? "Impossible de modifier la table.");
             return View(table);
         }
 

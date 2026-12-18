@@ -1,6 +1,5 @@
 using Microsoft.EntityFrameworkCore;
 using RestoManager.Data;
-using RestoManager.Models;
 using RestoManager.ViewModels;
 
 namespace RestoManager.Services;
@@ -8,10 +7,12 @@ namespace RestoManager.Services;
 public class AdminService
 {
     private readonly ApplicationDbContext _context;
+    private readonly TableService _tableService;
 
-    public AdminService(ApplicationDbContext context)
+    public AdminService(ApplicationDbContext context, TableService tableService)
     {
         _context = context;
+        _tableService = tableService;
     }
 
     /// <summary>
@@ -21,9 +22,7 @@ public class AdminService
     {
         var totalDishes = await _context.Dishes.CountAsync();
         var totalCategories = await _context.Categories.CountAsync();
-        var totalTables = await _context.RestaurantTables.CountAsync();
-        var availableTables = await _context.RestaurantTables
-            .CountAsync(t => t.Status == TableStatus.Available);
+        var (totalTables, availableTables, _, _) = await _tableService.GetCountsAsync();
         var activeUsers = await _context.Users
             .CountAsync(u => u.IsActive);
 
